@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- All editable birthday content (text, photos, video, music) lives in src/content/birthday.ts — one place for the owner to swap content.
