@@ -16,7 +16,7 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
     if (!el) return;
     const io = new IntersectionObserver(([e]) => {
       if (e?.isIntersecting) { setInView(true); io.disconnect(); }
-    }, { threshold: 0.15 });
+    }, { threshold: 0.05, rootMargin: "0px 0px -5% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);

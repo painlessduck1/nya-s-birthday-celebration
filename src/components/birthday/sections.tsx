@@ -16,7 +16,7 @@ export function Hero() {
   const letters = birthday.name.split("");
   return (
     <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/50 blur-3xl" />
+      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/60 blur-3xl" />
       <div aria-hidden className="absolute -right-24 bottom-10 h-[28rem] w-[28rem] rounded-full bg-lavender/50 blur-3xl" />
       <div aria-hidden className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/30 blur-3xl" />
       <Particles />
@@ -188,7 +188,7 @@ export function VideoSection() {
               <video ref={ref} src={videoSrc} poster={videoPoster || undefined} preload="none" controls={playing}
                 onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} className="h-full w-full object-cover" />
             ) : (
-              <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.7 }} />
+              <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
             )}
             {!videoEmbedUrl && !playing && (
               <button onClick={() => ref.current?.play()} aria-label="Play video"

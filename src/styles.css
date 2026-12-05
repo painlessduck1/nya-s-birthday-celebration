@@ -167,22 +167,22 @@
 }
 
 :root {
-  --background: oklch(0.975 0.015 40);
-  --foreground: oklch(0.32 0.07 350);
-  --primary: oklch(0.66 0.12 10);
+  --background: oklch(0.97 0.03 30);
+  --foreground: oklch(0.25 0.09 350);
+  --primary: oklch(0.56 0.2 5);
   --primary-foreground: oklch(0.99 0.01 40);
-  --card: oklch(0.99 0.01 40 / 70%);
-  --muted-foreground: oklch(0.5 0.06 350);
-  --border: oklch(0.85 0.04 20 / 60%);
-  --rose: oklch(0.78 0.09 10);
-  --peach: oklch(0.86 0.08 50);
-  --lavender: oklch(0.8 0.07 300);
-  --gold: oklch(0.82 0.11 80);
+  --card: oklch(1 0.01 40 / 88%);
+  --muted-foreground: oklch(0.42 0.1 350);
+  --border: oklch(0.8 0.08 10 / 70%);
+  --rose: oklch(0.72 0.17 5);
+  --peach: oklch(0.8 0.14 50);
+  --lavender: oklch(0.7 0.15 300);
+  --gold: oklch(0.8 0.16 80);
   --plum: oklch(0.32 0.07 350);
-  --gradient-sky: linear-gradient(160deg, oklch(0.93 0.05 20), oklch(0.92 0.05 50) 40%, oklch(0.9 0.05 300));
-  --gradient-text: linear-gradient(100deg, oklch(0.6 0.13 10), oklch(0.72 0.12 60), oklch(0.6 0.1 310));
-  --gradient-gold: linear-gradient(135deg, oklch(0.85 0.11 85), oklch(0.72 0.12 60));
-  --shadow-glow: 0 20px 60px -15px oklch(0.66 0.12 10 / 45%);
+  --gradient-sky: linear-gradient(160deg, oklch(0.88 0.1 10), oklch(0.9 0.1 55) 45%, oklch(0.84 0.11 300));
+  --gradient-text: linear-gradient(100deg, oklch(0.52 0.21 5), oklch(0.62 0.18 45), oklch(0.5 0.2 310));
+  --gradient-gold: linear-gradient(135deg, oklch(0.82 0.16 85), oklch(0.66 0.18 50));
+  --shadow-glow: 0 18px 50px -12px oklch(0.5 0.2 5 / 50%);
 }
 
 html { scroll-behavior: smooth; }
@@ -205,7 +205,7 @@ body { font-family: var(--font-sans); background: var(--gradient-sky); backgroun
 
 .animate-letter { animation: letter-in 1.1s cubic-bezier(.2,.7,.2,1) both, glow-pulse 4s ease-in-out 2s infinite; }
 .animate-fade-up { animation: fade-up 1s ease-out both; }
-.reveal { opacity: 0; transform: translateY(40px) scale(.98); transition: opacity 1s ease, transform 1s cubic-bezier(.2,.7,.2,1); }
+.reveal { opacity: 0; transform: translateY(40px) scale(.98); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
 .reveal.in { opacity: 1; transform: none; }
 .flip-inner { transition: transform .8s cubic-bezier(.2,.7,.2,1); transform-style: preserve-3d; }
 .flipped .flip-inner { transform: rotateY(180deg); }
