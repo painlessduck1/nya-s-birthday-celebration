@@ -16,14 +16,14 @@ export function Hero() {
   const letters = birthday.name.split("");
   return (
     <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/60 blur-3xl" />
-      <div aria-hidden className="absolute -right-24 bottom-10 h-[28rem] w-[28rem] rounded-full bg-lavender/50 blur-3xl" />
-      <div aria-hidden className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/30 blur-3xl" />
+      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/35 blur-3xl" />
+      <div aria-hidden className="absolute -right-24 bottom-10 h-[28rem] w-[28rem] rounded-full bg-lavender/30 blur-3xl" />
+      <div aria-hidden className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
       <Particles />
       <p className="relative mb-4 text-xs font-medium uppercase tracking-[0.4em] text-muted-foreground animate-fade-up">Happy Birthday</p>
-      <h1 className="relative font-script text-[7rem] leading-none text-primary sm:text-[12rem]" aria-label={birthday.name}>
+      <h1 className="relative font-script text-[7rem] leading-none pb-4 sm:text-[12rem]" aria-label={birthday.name}>
         {letters.map((l, i) => (
-          <span key={i} className="inline-block animate-letter" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>{l}</span>
+          <span key={i} className="inline-block animate-letter text-gradient -mx-3 px-5" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>{l}</span>
         ))}
       </h1>
       <div className="relative mt-8 max-w-xl space-y-2 font-display text-xl italic sm:text-2xl">
@@ -143,7 +143,7 @@ export function BalloonGame() {
       {layer}
       <Heading kicker="A little game" title="Pop the balloons" />
       <Reveal className="mx-auto max-w-3xl">
-        <div className="relative h-[28rem] overflow-hidden rounded-[2rem] glass shadow-glow">
+        <div className="relative h-[30rem] overflow-hidden rounded-[2rem] glass shadow-glow">
           <p className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-card px-4 py-1 text-sm">
             {popped.size} / {goal} popped
           </p>
@@ -157,9 +157,9 @@ export function BalloonGame() {
             </button>
           ))}
           {done && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 p-8 text-center animate-fade-up">
-              <Heart className="h-12 w-12 fill-primary text-primary" />
-              <p className="max-w-md font-display text-2xl">{birthday.gameReward}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-4 text-center animate-fade-up sm:p-8">
+              <p className="max-w-md font-display text-xl sm:text-2xl">{birthday.gameReward}</p>
+              <div className="w-full max-w-2xl"><VideoPlayer /></div>
               <button onClick={() => { setPopped(new Set()); setRound((n) => n + 1); }}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground shadow-glow">
                 <RotateCcw className="h-4 w-4" /> Play again
@@ -172,14 +172,12 @@ export function BalloonGame() {
   );
 }
 
-export function VideoSection() {
+export function VideoPlayer() {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const { videoSrc, videoEmbedUrl, videoPoster } = birthday;
   return (
-    <section className="relative px-5 py-28">
-      <Heading kicker="Made for you" title="A little film" />
-      <Reveal className="mx-auto max-w-4xl">
+    <>
         <div className="relative rounded-[2rem] bg-gold p-[3px] shadow-glow">
           <div className="relative aspect-video overflow-hidden rounded-[calc(2rem-3px)] bg-plum">
             {videoEmbedUrl ? (
@@ -202,8 +200,7 @@ export function VideoSection() {
             )}
           </div>
         </div>
-      </Reveal>
-    </section>
+    </>
   );
 }
 

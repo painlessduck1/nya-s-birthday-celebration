@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BalloonGame, Finale, Gallery, Hero, MusicToggle, Reasons, VideoSection } from "@/components/birthday/sections";
+import { BalloonGame, Finale, Gallery, Hero, MusicToggle, Reasons } from "@/components/birthday/sections";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,7 +23,6 @@ function Index() {
       <Reasons />
       <Gallery />
       <BalloonGame />
-      <VideoSection />
       <Finale />
     </main>
   );

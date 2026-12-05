@@ -27,7 +27,7 @@ export const birthday = {
     { src: "", caption: "Just us" },
   ],
   gameGoal: 10,
-  gameReward: "You popped them all! Your prize: one whole day of me doing whatever you want 💖",
+  gameReward: "You popped them all! Here's a little film, just for you 💖",
   videoSrc: "",
   videoEmbedUrl: "",
   videoPoster: "",
