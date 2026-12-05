@@ -13,18 +13,15 @@ function Heading({ kicker, title }: { kicker: string; title: string }) {
 }
 
 export function Hero() {
-  const letters = birthday.name.split("");
-  return (
+    return (
     <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/35 blur-3xl" />
-      <div aria-hidden className="absolute -right-24 bottom-10 h-[28rem] w-[28rem] rounded-full bg-lavender/30 blur-3xl" />
-      <div aria-hidden className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/20 blur-3xl" />
+      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/50 blur-3xl" />
+      <div aria-hidden className="absolute -right-24 bottom-10 h-[28rem] w-[28rem] rounded-full bg-lavender/50 blur-3xl" />
+      <div aria-hidden className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/40 blur-3xl" />
       <Particles />
       <p className="relative mb-4 text-xs font-medium uppercase tracking-[0.4em] text-muted-foreground animate-fade-up">Happy Birthday</p>
-      <h1 className="relative font-script text-[7rem] leading-none pb-4 sm:text-[12rem]" aria-label={birthday.name}>
-        {letters.map((l, i) => (
-          <span key={i} className="inline-block animate-letter text-gradient -mx-3 px-5" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>{l}</span>
-        ))}
+      <h1 className="relative px-6 pb-4 font-script text-[7.5rem] leading-[1.1] sm:text-[12rem]">
+        <span className="animate-write inline-block px-6 text-gradient" style={{ filter: "drop-shadow(0 6px 24px oklch(0.7 0.18 10 / 45%))" }}>{birthday.name}</span>
       </h1>
       <div className="relative mt-8 max-w-xl space-y-2 font-display text-xl italic sm:text-2xl">
         {birthday.heroLines.map((line, i) => (
@@ -128,13 +125,24 @@ export function BalloonGame() {
   const goal = birthday.gameGoal;
   const [round, setRound] = useState(0);
   const [popped, setPopped] = useState<Set<number>>(new Set());
+  const [pops, setPops] = useState<{ id: number; x: number; y: number; hue: number }[]>([]);
   const { fire, layer } = useConfetti();
   const r = seeded(round * 31 + 5);
+  const hues = [5, 45, 310, 80, 340, 200];
   const balloons = Array.from({ length: goal }, (_, i) => ({
-    i, left: 5 + r() * 82, dur: 7 + r() * 6, delay: -r() * 10, hue: [10, 50, 300, 80][i % 4] ?? 10,
+    i, left: 4 + r() * 80, dur: 8 + r() * 6, delay: -r() * 12, hue: hues[i % hues.length] ?? 5,
+    size: 0.8 + r() * 0.45, sway: 2 + r() * 2,
   }));
+  const stars = Array.from({ length: 18 }, (_, i) => ({ i, l: r() * 100, t: r() * 90, d: r() * 3 }));
   const done = popped.size >= goal;
-  const pop = (i: number, e: MouseEvent) => {
+  const pop = (i: number, hue: number, e: MouseEvent<HTMLButtonElement>) => {
+    const box = e.currentTarget.parentElement?.getBoundingClientRect();
+    const b = e.currentTarget.getBoundingClientRect();
+    if (box) {
+      const id = Date.now() + i;
+      setPops((p) => [...p, { id, x: b.left - box.left + b.width / 2, y: b.top - box.top + 30, hue }]);
+      setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 900);
+    }
     fire(e.clientX, e.clientY);
     setPopped((s) => new Set(s).add(i));
   };
@@ -143,22 +151,48 @@ export function BalloonGame() {
       {layer}
       <Heading kicker="A little game" title="Pop the balloons" />
       <Reveal className="mx-auto max-w-3xl">
-        <div className="relative h-[30rem] overflow-hidden rounded-[2rem] glass shadow-glow">
-          <p className="absolute left-1/2 top-4 z-10 -translate-x-1/2 rounded-full bg-card px-4 py-1 text-sm">
-            {popped.size} / {goal} popped
-          </p>
+        <p className="mb-4 text-center text-muted-foreground">Pop all {goal} balloons to unlock a surprise 🎁</p>
+        <div className="relative h-[32rem] overflow-hidden rounded-[2rem] border-4 border-card shadow-glow"
+          style={{ background: "linear-gradient(180deg, oklch(0.88 0.08 250), oklch(0.92 0.07 330) 55%, oklch(0.94 0.08 60))" }}>
+          {/* sky decorations */}
+          {stars.map((s) => (
+            <span key={s.i} aria-hidden className="absolute text-gold" style={{ left: `${s.l}%`, top: `${s.t}%`, animation: `twinkle 2.5s ease-in-out ${s.d}s infinite`, fontSize: 12 }}>✦</span>
+          ))}
+          {[0, 1, 2].map((c) => (
+            <div key={c} aria-hidden className="absolute h-14 w-40 rounded-full bg-card/80 blur-md"
+              style={{ top: `${10 + c * 22}%`, left: 0, animation: `cloud ${40 + c * 15}s linear ${-c * 14}s infinite` }} />
+          ))}
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 rounded-t-[50%] bg-card/70 blur-sm" />
+          {/* progress hearts */}
+          <div className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-card px-4 py-2 shadow-glow">
+            {Array.from({ length: goal }, (_, i) => (
+              <Heart key={i} className={`h-4 w-4 transition-all duration-300 ${i < popped.size ? "scale-110 fill-primary text-primary" : "text-muted-foreground/40"}`} />
+            ))}
+          </div>
           {!done && balloons.map((b) => !popped.has(b.i) && (
-            <button key={`${round}-${b.i}`} onClick={(e) => pop(b.i, e)} aria-label="Pop balloon"
-              className="absolute -bottom-28 transition-transform hover:scale-110"
+            <button key={`${round}-${b.i}`} onClick={(e) => pop(b.i, b.hue, e)} aria-label="Pop balloon"
+              className="absolute -bottom-36 cursor-pointer"
               style={{ left: `${b.left}%`, animation: `float-up ${b.dur}s linear ${b.delay}s infinite` }}>
-              <span className="relative block h-20 w-16 rounded-[50%] shadow-glow"
-                style={{ background: `radial-gradient(circle at 30% 30%, oklch(0.95 0.04 ${b.hue}), oklch(0.75 0.12 ${b.hue}))` }} />
-              <span className="mx-auto block h-10 w-px bg-muted-foreground/50" />
+              <span className="block origin-bottom transition-transform hover:scale-110" style={{ animation: `sway ${b.sway}s ease-in-out infinite`, scale: b.size }}>
+                <span className="relative block h-24 w-20 rounded-[50%_50%_48%_48%]"
+                  style={{ background: `radial-gradient(circle at 32% 28%, oklch(0.97 0.03 ${b.hue}) 0 8%, oklch(0.75 0.17 ${b.hue}) 45%, oklch(0.58 0.2 ${b.hue}))`,
+                    boxShadow: `0 10px 25px -8px oklch(0.55 0.2 ${b.hue} / 60%)` }}>
+                  <span className="absolute -bottom-1.5 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[6px] border-b-[8px] border-x-transparent"
+                    style={{ borderBottomColor: `oklch(0.58 0.2 ${b.hue})` }} />
+                </span>
+                <svg width="20" height="50" className="mx-auto" aria-hidden><path d="M10 0 Q2 12 10 25 T10 50" stroke="oklch(0.5 0.05 350 / 60%)" fill="none" strokeWidth="1.2" /></svg>
+              </span>
             </button>
           ))}
+          {pops.map((p) => (
+            <div key={p.id} aria-hidden className="pointer-events-none absolute" style={{ left: p.x, top: p.y }}>
+              <span className="absolute -left-10 -top-10 block h-20 w-20 rounded-full border-4" style={{ borderColor: `oklch(0.7 0.18 ${p.hue})`, animation: "pop-out .5s ease-out forwards" }} />
+              <span className="absolute left-0 top-0 whitespace-nowrap font-display text-2xl font-semibold text-primary" style={{ animation: "float-text .9s ease-out forwards" }}>Pop! 💕</span>
+            </div>
+          ))}
           {done && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-4 text-center animate-fade-up sm:p-8">
-              <p className="max-w-md font-display text-xl sm:text-2xl">{birthday.gameReward}</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card/60 p-4 text-center backdrop-blur-sm animate-fade-up sm:p-8">
+              <p className="max-w-md font-display text-xl font-semibold sm:text-2xl">{birthday.gameReward}</p>
               <div className="w-full max-w-2xl"><VideoPlayer /></div>
               <button onClick={() => { setPopped(new Set()); setRound((n) => n + 1); }}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground shadow-glow">
