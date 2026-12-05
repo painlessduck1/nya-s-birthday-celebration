@@ -14,11 +14,8 @@ export const birthday = {
   reasons: [
     { title: "Your laugh", text: "It's my favourite sound in the whole world — I'd do anything to hear it again." },
     { title: "Your kindness", text: "You make everyone around you feel seen, especially me." },
-    { title: "Our first date", text: "I was so nervous. You made it feel like we'd known each other forever." },
     { title: "Your eyes", text: "One look and my entire day resets to perfect." },
-    { title: "Late-night talks", text: "The hours disappear when I'm talking to you, and I never want them back." },
     { title: "Your strength", text: "You face everything with so much grace. You inspire me every day." },
-    { title: "Little things", text: "The way you scrunch your nose, hum while cooking, steal my hoodies." },
     { title: "Our future", text: "Every plan I make has you in it. That's my favourite part." },
   ],
   photos: [
