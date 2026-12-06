@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Gift, Heart, Music, Pause, Play, ChevronDown, Camera, RotateCcw, ArrowRight, X } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { Gift, Heart, Music, Pause, Play, ChevronDown, Camera, RotateCcw, ArrowRight, X, Maximize2 } from "lucide-react";
 import { birthday } from "@/content/birthday";
 import { Particles, Reveal, seeded, useConfetti } from "./effects";
 import { loadYouTubeApi, toEmbedUrl, type YouTubePlayer } from "./video";
+import { asset } from "@/lib/asset";
+import { setVideoPlaying, startMusic, toggleMusic, useMusicOn } from "@/lib/music";
 
 function Heading({ kicker, title }: { kicker: string; title: string }) {
   return (
@@ -93,7 +96,7 @@ function TiltCard({ src, caption, i }: { src: string; caption: string; i: number
       className="group relative overflow-hidden rounded-3xl bg-card p-3 shadow-glow transition-transform duration-300 ease-out">
       <div className={`relative overflow-hidden rounded-2xl ${i % 3 === 1 ? "aspect-[3/4]" : "aspect-square"}`}>
         {src ? (
-          <img src={src} alt={caption} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+          <img src={asset(src)} alt={caption} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-primary-foreground transition-transform duration-700 group-hover:scale-110"
             style={{ background: `linear-gradient(135deg, oklch(0.8 0.09 ${hues[i % 6]}), oklch(0.72 0.1 ${(hues[i % 6] ?? 0) + 40}))` }}>
@@ -127,6 +130,7 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
   const [round, setRound] = useState(0);
   const [popped, setPopped] = useState<Set<number>>(new Set());
   const [pops, setPops] = useState<{ id: number; x: number; y: number; hue: number }[]>([]);
+  const [theater, setTheater] = useState(false);
   const { fire, layer } = useConfetti();
   const r = seeded(round * 31 + 5);
   const hues = [5, 45, 310, 80, 340, 200];
@@ -136,6 +140,7 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
   }));
   const stars = Array.from({ length: 18 }, (_, i) => ({ i, l: r() * 100, t: r() * 90, d: r() * 3 }));
   const done = popped.size >= goal;
+  useEffect(() => { if (done) setTheater(true); }, [done]);
   const pop = (i: number, hue: number, e: MouseEvent<HTMLButtonElement>) => {
     const box = e.currentTarget.parentElement?.getBoundingClientRect();
     const b = e.currentTarget.getBoundingClientRect();
@@ -194,28 +199,72 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
           {done && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-card/60 p-4 text-center backdrop-blur-sm animate-fade-up sm:p-8">
               <p className="max-w-md font-display text-xl font-semibold sm:text-2xl">{birthday.gameReward}</p>
-              <div className="w-full max-w-2xl"><VideoPlayer onEnded={onVideoEnd} /></div>
-              <button onClick={() => { setPopped(new Set()); setRound((n) => n + 1); }}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground shadow-glow">
+              <button onClick={() => setTheater(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-primary-foreground shadow-glow transition-transform hover:scale-105">
+                <Play className="h-5 w-5 fill-current" /> Watch your film
+              </button>
+              <button onClick={() => { setPopped(new Set()); setRound((n) => n + 1); setTheater(false); }}
+                className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-card px-5 py-2 text-sm text-primary shadow-glow">
                 <RotateCcw className="h-4 w-4" /> Play again
               </button>
             </div>
           )}
         </div>
       </Reveal>
+      {theater && typeof document !== "undefined" && createPortal(
+        <VideoTheater onClose={() => setTheater(false)} onEnded={() => { setTheater(false); onVideoEnd(); }} />,
+        document.body,
+      )}
     </section>
   );
 }
 
-export function VideoPlayer({ onEnded }: { onEnded?: () => void }) {
+/** Full-screen "cinema" overlay: the film fills the screen, nothing else on it. */
+function VideoTheater({ onClose, onEnded }: { onClose: () => void; onEnded: () => void }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+  return (
+    <div ref={wrapRef} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black animate-fade-up">
+      <button onClick={onClose} aria-label="Close video"
+        className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25">
+        <X className="h-5 w-5" />
+      </button>
+      <div className="flex w-full flex-1 items-center justify-center">
+        <div className="w-full" style={{ maxWidth: "min(100vw, calc((100dvh - 4.5rem) * 16 / 9))" }}>
+          <VideoPlayer onEnded={onEnded} fullscreenTarget={wrapRef} />
+        </div>
+      </div>
+      <button onClick={onEnded}
+        className="mb-4 mt-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2 text-sm font-medium text-white backdrop-blur-md transition-transform hover:scale-105">
+        One last thing for you <ArrowRight className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => void; fullscreenTarget?: RefObject<HTMLElement | null> }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const onEndedRef = useRef(onEnded);
   onEndedRef.current = onEnded;
   const [playing, setPlaying] = useState(false);
-  const { videoSrc, videoEmbedUrl, videoPoster } = birthday;
+  const { videoSrc, videoEmbedUrl, videoPoster, videoCrop } = birthday;
   const embed = toEmbedUrl(videoEmbedUrl);
+  // Clean player: no YouTube controls, keyboard hooks, annotations or related-video end screen.
+  const embedSrc = embed
+    ? `${embed}&controls=0&disablekb=1&fs=0&iv_load_policy=3&autoplay=1${typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}`
+    : "";
+  const zoom = Math.max(1, videoCrop || 1);
+
+  // The background song steps aside while a video plays.
+  useEffect(() => { setVideoPlaying(playing); }, [playing]);
+  useEffect(() => () => setVideoPlaying(false), []);
 
   useEffect(() => {
     if (!embed || !iframeRef.current) return;
@@ -226,7 +275,9 @@ export function VideoPlayer({ onEnded }: { onEnded?: () => void }) {
       playerRef.current = new api.Player(iframeRef.current, {
         events: {
           onStateChange: (event) => {
-            if (event.data === api.PlayerState.ENDED) onEndedRef.current?.();
+            if (event.data === api.PlayerState.PLAYING) setPlaying(true);
+            else if (event.data === api.PlayerState.PAUSED) setPlaying(false);
+            else if (event.data === api.PlayerState.ENDED) { setPlaying(false); onEndedRef.current?.(); }
           },
         },
       });
@@ -241,43 +292,44 @@ export function VideoPlayer({ onEnded }: { onEnded?: () => void }) {
     };
   }, [embed]);
 
-  const openFinale = () => {
-    playerRef.current?.pauseVideo();
-    ref.current?.pause();
-    onEndedRef.current?.();
+  const toggle = () => {
+    if (embed) { if (playing) playerRef.current?.pauseVideo(); else playerRef.current?.playVideo(); }
+    else if (ref.current) { if (ref.current.paused) void ref.current.play(); else ref.current.pause(); }
+  };
+
+  const goFullscreen = () => {
+    const el = fullscreenTarget?.current ?? boxRef.current;
+    void el?.requestFullscreen?.().catch(() => {});
   };
 
   return (
-    <div className="w-full">
-      <div className="relative rounded-[2rem] bg-gold p-[3px] shadow-glow">
-        <div className="relative aspect-video overflow-hidden rounded-[calc(2rem-3px)] bg-plum">
-        {embed ? (
-          <iframe ref={iframeRef} src={embed} title="Birthday video" className="h-full w-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen loading="lazy" />
-        ) : videoSrc ? (
-          <video ref={ref} src={videoSrc} poster={videoPoster || undefined} preload="none" controls={playing}
-            onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={() => onEndedRef.current?.()}
-            className="h-full w-full object-cover" />
-        ) : (
-          <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
-        )}
-        {!embed && !playing && (
-          <button onClick={() => ref.current?.play()} aria-label="Play video"
-            className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-primary-foreground">
-            <span className="relative grid h-20 w-20 place-items-center rounded-full bg-card/30 backdrop-blur-md">
-              <span className="absolute inset-0 rounded-full border-2 border-primary-foreground" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
-              <Play className="ml-1 h-8 w-8 fill-current" />
-            </span>
-            {!videoSrc && <span className="font-display text-lg italic">Your video is coming soon</span>}
-          </button>
-        )}
-        </div>
-      </div>
-      {onEnded && (
-        <button onClick={openFinale}
-          className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-card px-5 py-2 text-sm font-medium text-primary shadow-glow transition-transform hover:scale-105">
-          One last thing for you <ArrowRight className="h-4 w-4" />
-        </button>
+    <div ref={boxRef} className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-2xl">
+      {embed ? (
+        <iframe ref={iframeRef} src={embedSrc} title="Birthday video"
+          className="pointer-events-none absolute left-1/2 top-1/2 max-w-none border-0"
+          style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, transform: `translate(-50%, -${Math.min(54, ((zoom - 0.5) / zoom) * 100)}%)` }}
+          allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+      ) : videoSrc ? (
+        <video ref={ref} src={asset(videoSrc)} poster={videoPoster ? asset(videoPoster) : undefined} preload="auto" playsInline autoPlay
+          onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={() => { setPlaying(false); onEndedRef.current?.(); }}
+          className="h-full w-full object-contain" />
+      ) : (
+        <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
       )}
+      {/* Our own tap target + controls on top (YouTube's are switched off). */}
+      <button onClick={toggle} aria-label={playing ? "Pause video" : "Play video"}
+        className="absolute inset-0 flex items-center justify-center text-white">
+        {!playing && (
+          <span className="relative grid h-20 w-20 place-items-center rounded-full bg-black/40 backdrop-blur-md">
+            <span className="absolute inset-0 rounded-full border-2 border-white" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
+            <Play className="ml-1 h-8 w-8 fill-current" />
+          </span>
+        )}
+      </button>
+      <button onClick={goFullscreen} aria-label="Fullscreen"
+        className="absolute bottom-3 right-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60">
+        <Maximize2 className="h-4 w-4" />
+      </button>
     </div>
   );
 }
@@ -424,41 +476,11 @@ export function Finale() {
 }
 
 export function MusicToggle() {
-  const [on, setOn] = useState(false);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const ctx = useRef<{ ac: AudioContext; timer: number } | null>(null);
-
-  useEffect(() => () => { audio.current?.pause(); if (ctx.current) { clearInterval(ctx.current.timer); void ctx.current.ac.close(); } }, []);
-
-  const startSynth = () => {
-    const ac = new AudioContext();
-    const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46];
-    let step = 0;
-    const play = () => {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.type = "sine"; o.frequency.value = notes[step % notes.length] ?? 523.25; step++;
-      g.gain.setValueAtTime(0, ac.currentTime);
-      g.gain.linearRampToValueAtTime(0.08, ac.currentTime + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 1.4);
-      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 1.5);
-    };
-    play();
-    ctx.current = { ac, timer: window.setInterval(play, 450) };
-  };
-
-  const toggle = () => {
-    if (on) {
-      audio.current?.pause();
-      if (ctx.current) { clearInterval(ctx.current.timer); void ctx.current.ac.close(); ctx.current = null; }
-    } else if (birthday.musicSrc) {
-      audio.current ??= Object.assign(new Audio(birthday.musicSrc), { loop: true, volume: 0.5 });
-      void audio.current.play();
-    } else startSynth();
-    setOn(!on);
-  };
+  const on = useMusicOn();
+  useEffect(() => { startMusic(); }, []);
 
   return (
-    <button onClick={toggle} aria-label={on ? "Turn music off" : "Turn music on"}
+    <button onClick={toggleMusic} aria-label={on ? "Turn music off" : "Turn music on"}
       className="fixed right-4 top-4 z-40 grid h-12 w-12 place-items-center rounded-full glass shadow-glow transition-transform hover:scale-105">
       {on ? <Pause className="h-5 w-5 text-primary" /> : <Music className="h-5 w-5 text-primary" />}
     </button>
