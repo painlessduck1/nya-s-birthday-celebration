@@ -4,6 +4,8 @@ export interface YouTubePlayer {
   destroy: () => void;
   pauseVideo: () => void;
   playVideo: () => void;
+  getCurrentTime?: () => number;
+  getDuration?: () => number;
 }
 
 interface YouTubeApi {
