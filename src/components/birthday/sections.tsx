@@ -210,6 +210,14 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
             </div>
           )}
         </div>
+        {done && (
+          <div className="mt-8 text-center animate-fade-up">
+            <button onClick={onVideoEnd}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105">
+              One last thing for you <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </Reveal>
       {theater && typeof document !== "undefined" && createPortal(
         <VideoTheater onClose={() => setTheater(false)} onEnded={() => { setTheater(false); onVideoEnd(); }} />,
@@ -233,16 +241,11 @@ function VideoTheater({ onClose, onEnded }: { onClose: () => void; onEnded: () =
         className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25">
         <X className="h-5 w-5" />
       </button>
-      <div className="flex w-full flex-1 items-center justify-center pb-20">
-        <div className="w-full" style={{ maxWidth: "min(100vw, calc((100dvh - 7rem) * 16 / 9))" }}>
+      <div className="flex w-full flex-1 items-center justify-center">
+        <div className="w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))" }}>
           <VideoPlayer onEnded={onEnded} fullscreenTarget={wrapRef} />
         </div>
       </div>
-      <button onClick={onEnded}
-        className="absolute left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105"
-        style={{ bottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
-        One last thing for you <ArrowRight className="h-4 w-4" />
-      </button>
     </div>
   );
 }
