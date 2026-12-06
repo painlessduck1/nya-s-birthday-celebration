@@ -3,10 +3,11 @@ const YT_ID = /^[a-zA-Z0-9_-]{11}$/;
 export interface YouTubePlayer {
   destroy: () => void;
   pauseVideo: () => void;
+  playVideo: () => void;
 }
 
 interface YouTubeApi {
-  PlayerState: { ENDED: number };
+  PlayerState: { ENDED: number; PLAYING: number; PAUSED: number };
   Player: new (
     element: HTMLIFrameElement,
     options: { events: { onStateChange: (event: { data: number }) => void } },
