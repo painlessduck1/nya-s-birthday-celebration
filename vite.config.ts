@@ -6,9 +6,8 @@ const base = process.env.BASE_PATH ?? "/";
 
 export default defineConfig({
   tanstackStart: {
-    spa: { enabled: true },
+    // Render the page to plain HTML at build time (output: .output/public/index.html).
     prerender: { enabled: true, crawlLinks: true },
   },
   vite: { base },
-  nitro: { preset: "static" },
 });
