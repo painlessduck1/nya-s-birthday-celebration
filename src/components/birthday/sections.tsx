@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Gift, Heart, Music, Pause, Play, ChevronDown, Camera, RotateCcw } from "lucide-react";
 import { birthday } from "@/content/birthday";
 import { Particles, Reveal, seeded, useConfetti } from "./effects";
+import { toEmbedUrl } from "./video";
 
 function Heading({ kicker, title }: { kicker: string; title: string }) {
   return (
@@ -210,19 +211,20 @@ export function VideoPlayer() {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const { videoSrc, videoEmbedUrl, videoPoster } = birthday;
+  const embed = toEmbedUrl(videoEmbedUrl);
   return (
     <>
         <div className="relative rounded-[2rem] bg-gold p-[3px] shadow-glow">
           <div className="relative aspect-video overflow-hidden rounded-[calc(2rem-3px)] bg-plum">
-            {videoEmbedUrl ? (
-              <iframe src={videoEmbedUrl} title="Birthday video" className="h-full w-full" allow="autoplay; fullscreen" allowFullScreen loading="lazy" />
+            {embed ? (
+              <iframe src={embed} title="Birthday video" className="h-full w-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen loading="lazy" />
             ) : videoSrc ? (
               <video ref={ref} src={videoSrc} poster={videoPoster || undefined} preload="none" controls={playing}
                 onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} className="h-full w-full object-cover" />
             ) : (
               <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
             )}
-            {!videoEmbedUrl && !playing && (
+            {!embed && !playing && (
               <button onClick={() => ref.current?.play()} aria-label="Play video"
                 className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-primary-foreground">
                 <span className="relative grid h-20 w-20 place-items-center rounded-full bg-card/30 backdrop-blur-md">

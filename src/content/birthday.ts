@@ -1,6 +1,6 @@
 // ✏️ Edit everything on the birthday page from this one file.
 // Photos: drop files into /public/photos and set `src: "/photos/your-file.jpg"`.
-// Video: drop a file into /public/video and set `videoSrc: "/video/nya.mp4"` (or a YouTube embed URL in `videoEmbedUrl`).
+// Video: drop a file into /public/video and set `videoSrc: "/video/nya.mp4"`, or paste any YouTube link (watch, youtu.be or embed — unlisted videos work) into `videoEmbedUrl`.
 // Music: drop an mp3 into /public/music and set `musicSrc: "/music/song.mp3"`.
 
 export const birthday = {
