@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Particles } from "@/components/birthday/effects";
-import { BalloonGame, Finale, Gallery, Hero, MusicToggle, Reasons } from "@/components/birthday/sections";
+import { BalloonGame, CinematicOutro, Finale, Gallery, Hero, MusicToggle, Reasons } from "@/components/birthday/sections";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -17,6 +18,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const [outroOpen, setOutroOpen] = useState(false);
+
   return (
     <main className="relative isolate overflow-x-hidden text-foreground">
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
@@ -29,8 +32,9 @@ function Index() {
       <Hero />
       <Reasons />
       <Gallery />
-      <BalloonGame />
+      <BalloonGame onVideoEnd={() => setOutroOpen(true)} />
       <Finale />
+      <CinematicOutro open={outroOpen} onClose={() => setOutroOpen(false)} />
     </main>
   );
 }

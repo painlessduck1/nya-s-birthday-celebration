@@ -29,8 +29,36 @@ export const birthday = {
   gameGoal: 10,
   gameReward: "You popped them all! Here's a little film, just for you 💖",
   videoSrc: "",
-  videoEmbedUrl: "",
+  videoEmbedUrl: "https://youtu.be/AOznCYzwSIw",
   videoPoster: "",
   musicSrc: "",
+  // The cinematic message begins automatically when the video ends.
+  outroScenes: [
+    {
+      title: "Nya…",
+      body: "Before this little surprise ends, there’s something my heart needs to tell you.",
+    },
+    {
+      title: "I’m so sorry, my love.",
+      body: "I couldn’t give you a physical gift today — something beautiful to hold, unwrap, and keep. And more than anything, I wish I could be there to give it to you myself.",
+    },
+    {
+      title: "But I still wanted to give you something meaningful.",
+      body: "So, in your name, I donated food, cake, and a birthday celebration to children in need — a little happiness shared with little hearts who deserved it.",
+    },
+    {
+      title: "No fancy wrapping. No ribbons.",
+      body: "Just warm food, sweet cake, bright smiles, and the joy of a birthday party. And every bit of it carried your name.",
+    },
+    {
+      title: "Because that is what you do, Nya.",
+      body: "You make the world softer, warmer, and more beautiful just by being in it. Today, your kindness reached people you may never meet — and I hope that makes you smile.",
+    },
+    {
+      title: "Happy Birthday, my beautiful Nya.",
+      body: "May every wish you whisper find its way to you. May life return every bit of love you give, and may you always know how deeply you are loved.\n\nYou are my greatest gift. Today and always.\n\nForever yours, Aayu ♡",
+      final: true,
+    },
+  ],
   finale: "Here's to another year of your light, your laughter, and us. I love you more than words, more than pictures, more than this whole little website could ever hold.",
 };

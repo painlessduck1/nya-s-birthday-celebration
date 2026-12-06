@@ -4,19 +4,19 @@ import { toEmbedUrl } from "@/components/birthday/video";
 describe("toEmbedUrl", () => {
   it("embeds an unlisted video pasted as a share link", () => {
     expect(toEmbedUrl("https://youtu.be/dQw4w9WgXcQ")).toBe(
-      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1",
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&enablejsapi=1&playsinline=1",
     );
   });
 
   it("embeds a watch?v= link", () => {
     expect(toEmbedUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s")).toBe(
-      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1",
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&enablejsapi=1&playsinline=1",
     );
   });
 
   it("keeps an existing embed link working", () => {
     expect(toEmbedUrl("https://www.youtube.com/embed/dQw4w9WgXcQ")).toBe(
-      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1",
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&enablejsapi=1&playsinline=1",
     );
   });
 

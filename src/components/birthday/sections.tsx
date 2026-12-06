@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Gift, Heart, Music, Pause, Play, ChevronDown, Camera, RotateCcw } from "lucide-react";
+import { Gift, Heart, Music, Pause, Play, ChevronDown, Camera, RotateCcw, ArrowRight, X } from "lucide-react";
 import { birthday } from "@/content/birthday";
 import { Particles, Reveal, seeded, useConfetti } from "./effects";
-import { toEmbedUrl } from "./video";
+import { loadYouTubeApi, toEmbedUrl, type YouTubePlayer } from "./video";
 
 function Heading({ kicker, title }: { kicker: string; title: string }) {
   return (
@@ -122,7 +122,7 @@ export function Gallery() {
   );
 }
 
-export function BalloonGame() {
+export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
   const goal = birthday.gameGoal;
   const [round, setRound] = useState(0);
   const [popped, setPopped] = useState<Set<number>>(new Set());
@@ -192,9 +192,9 @@ export function BalloonGame() {
             </div>
           ))}
           {done && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card/60 p-4 text-center backdrop-blur-sm animate-fade-up sm:p-8">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-card/60 p-4 text-center backdrop-blur-sm animate-fade-up sm:p-8">
               <p className="max-w-md font-display text-xl font-semibold sm:text-2xl">{birthday.gameReward}</p>
-              <div className="w-full max-w-2xl"><VideoPlayer /></div>
+              <div className="w-full max-w-2xl"><VideoPlayer onEnded={onVideoEnd} /></div>
               <button onClick={() => { setPopped(new Set()); setRound((n) => n + 1); }}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm text-primary-foreground shadow-glow">
                 <RotateCcw className="h-4 w-4" /> Play again
@@ -207,36 +207,188 @@ export function BalloonGame() {
   );
 }
 
-export function VideoPlayer() {
+export function VideoPlayer({ onEnded }: { onEnded?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playerRef = useRef<YouTubePlayer | null>(null);
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
   const [playing, setPlaying] = useState(false);
   const { videoSrc, videoEmbedUrl, videoPoster } = birthday;
   const embed = toEmbedUrl(videoEmbedUrl);
+
+  useEffect(() => {
+    if (!embed || !iframeRef.current) return;
+    let cancelled = false;
+
+    void loadYouTubeApi().then((api) => {
+      if (cancelled || !iframeRef.current) return;
+      playerRef.current = new api.Player(iframeRef.current, {
+        events: {
+          onStateChange: (event) => {
+            if (event.data === api.PlayerState.ENDED) onEndedRef.current?.();
+          },
+        },
+      });
+    }).catch(() => {
+      // The manual finale button remains available if YouTube's API is blocked.
+    });
+
+    return () => {
+      cancelled = true;
+      playerRef.current?.destroy();
+      playerRef.current = null;
+    };
+  }, [embed]);
+
+  const openFinale = () => {
+    playerRef.current?.pauseVideo();
+    ref.current?.pause();
+    onEndedRef.current?.();
+  };
+
   return (
-    <>
-        <div className="relative rounded-[2rem] bg-gold p-[3px] shadow-glow">
-          <div className="relative aspect-video overflow-hidden rounded-[calc(2rem-3px)] bg-plum">
-            {embed ? (
-              <iframe src={embed} title="Birthday video" className="h-full w-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen loading="lazy" />
-            ) : videoSrc ? (
-              <video ref={ref} src={videoSrc} poster={videoPoster || undefined} preload="none" controls={playing}
-                onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} className="h-full w-full object-cover" />
-            ) : (
-              <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
-            )}
-            {!embed && !playing && (
-              <button onClick={() => ref.current?.play()} aria-label="Play video"
-                className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-primary-foreground">
-                <span className="relative grid h-20 w-20 place-items-center rounded-full bg-card/30 backdrop-blur-md">
-                  <span className="absolute inset-0 rounded-full border-2 border-primary-foreground" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
-                  <Play className="ml-1 h-8 w-8 fill-current" />
-                </span>
-                {!videoSrc && <span className="font-display text-lg italic">Your video is coming soon</span>}
-              </button>
-            )}
-          </div>
+    <div className="w-full">
+      <div className="relative rounded-[2rem] bg-gold p-[3px] shadow-glow">
+        <div className="relative aspect-video overflow-hidden rounded-[calc(2rem-3px)] bg-plum">
+        {embed ? (
+          <iframe ref={iframeRef} src={embed} title="Birthday video" className="h-full w-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen loading="lazy" />
+        ) : videoSrc ? (
+          <video ref={ref} src={videoSrc} poster={videoPoster || undefined} preload="none" controls={playing}
+            onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={() => onEndedRef.current?.()}
+            className="h-full w-full object-cover" />
+        ) : (
+          <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
+        )}
+        {!embed && !playing && (
+          <button onClick={() => ref.current?.play()} aria-label="Play video"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-primary-foreground">
+            <span className="relative grid h-20 w-20 place-items-center rounded-full bg-card/30 backdrop-blur-md">
+              <span className="absolute inset-0 rounded-full border-2 border-primary-foreground" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
+              <Play className="ml-1 h-8 w-8 fill-current" />
+            </span>
+            {!videoSrc && <span className="font-display text-lg italic">Your video is coming soon</span>}
+          </button>
+        )}
         </div>
-    </>
+      </div>
+      {onEnded && (
+        <button onClick={openFinale}
+          className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-card px-5 py-2 text-sm font-medium text-primary shadow-glow transition-transform hover:scale-105">
+          One last thing for you <ArrowRight className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const scenes = birthday.outroScenes;
+  const [sceneIndex, setSceneIndex] = useState(0);
+  const [typed, setTyped] = useState("");
+  const [finished, setFinished] = useState(false);
+  const scene = scenes[Math.min(sceneIndex, scenes.length - 1)] ?? { title: "", body: "", final: false };
+  const isFinal = sceneIndex === scenes.length - 1;
+  const fullText = scene.body ? `${scene.title}\n${scene.body}` : scene.title;
+
+  useEffect(() => {
+    if (!open) return;
+    setSceneIndex(0);
+    setTyped("");
+    setFinished(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let interval = 0;
+    let advance = 0;
+    let character = 0;
+    setTyped("");
+    setFinished(false);
+
+    const complete = () => {
+      if (isFinal) {
+        advance = window.setTimeout(() => setFinished(true), 700);
+      } else {
+        advance = window.setTimeout(() => setSceneIndex((index) => index + 1), Math.min(3600, 2100 + fullText.length * 7));
+      }
+    };
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTyped(fullText);
+      complete();
+    } else {
+      interval = window.setInterval(() => {
+        character += 1;
+        setTyped(fullText.slice(0, character));
+        if (character >= fullText.length) {
+          window.clearInterval(interval);
+          complete();
+        }
+      }, isFinal ? 42 : 30);
+    }
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(advance);
+    };
+  }, [open, sceneIndex, fullText, isFinal]);
+
+  if (!open) return null;
+
+  const typedTitle = typed.slice(0, scene.title.length);
+  const typedBody = scene.body ? typed.slice(scene.title.length + 1) : "";
+  const titleComplete = typed.length >= scene.title.length;
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`A final birthday message for ${birthday.name}`}
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-cinema px-6 py-20 text-center text-cinema-foreground">
+      <button onClick={onClose} aria-label="Close the final message"
+        className="absolute right-5 top-5 grid h-11 w-11 place-items-center rounded-full border border-cinema-foreground/25 text-cinema-foreground/70 transition-colors hover:border-cinema-foreground/60 hover:text-cinema-foreground">
+        <X className="h-5 w-5" />
+      </button>
+
+      <div key={sceneIndex} className="cinema-scene mx-auto w-full max-w-3xl" aria-live="polite">
+        <h2 className={scene.final
+          ? "cinema-final whitespace-pre-line font-script text-5xl leading-tight text-gold sm:text-7xl"
+          : "whitespace-pre-line font-display text-3xl font-semibold leading-tight sm:text-5xl"}>
+          {typedTitle}
+          {(!scene.body || !titleComplete) && <span aria-hidden className="cinema-caret ml-1 inline-block h-[0.9em] w-px bg-cinema-foreground/70" />}
+        </h2>
+        {scene.body && titleComplete && (
+          <p className="mt-7 whitespace-pre-line font-display text-xl leading-relaxed text-cinema-foreground/85 sm:text-2xl">
+            {typedBody}
+            <span aria-hidden className="cinema-caret ml-1 inline-block h-[1em] w-px bg-cinema-foreground/70" />
+          </p>
+        )}
+        {isFinal && finished && (
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-3 animate-fade-up">
+            <button onClick={() => setSceneIndex(0)}
+              className="inline-flex items-center gap-2 rounded-full border border-cinema-foreground/30 px-5 py-2.5 text-sm text-cinema-foreground transition-colors hover:border-cinema-foreground/70">
+              <RotateCcw className="h-4 w-4" /> Read it again
+            </button>
+            <button onClick={onClose}
+              className="rounded-full bg-cinema-foreground px-5 py-2.5 text-sm font-medium text-cinema transition-transform hover:scale-105">
+              Return to our little world
+            </button>
+          </div>
+        )}
+      </div>
+
+      {!isFinal && (
+        <button onClick={() => setSceneIndex(scenes.length - 1)}
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs uppercase tracking-[0.2em] text-cinema-foreground/50 transition-colors hover:text-cinema-foreground">
+          Go to the final wish
+        </button>
+      )}
+    </div>
   );
 }
 
