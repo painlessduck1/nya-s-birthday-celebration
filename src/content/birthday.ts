@@ -1,7 +1,7 @@
 // ✏️ Edit everything on the birthday page from this one file.
 // Photos: drop files into /public/photos and set `src: "/photos/your-file.jpg"`.
 // Video: drop a file into /public/video and set `videoSrc: "/video/nya.mp4"`, or paste any YouTube link (watch, youtu.be or embed — unlisted videos work) into `videoEmbedUrl`.
-// Music: drop an mp3 into /public/music and set `musicSrc: "/music/song.mp3"`.
+// Music: drop an mp3 into /public/music and set `musicSrc: "music/song.mp3"`.
 
 export const birthday = {
   name: "Nya",
@@ -31,7 +31,10 @@ export const birthday = {
   videoSrc: "",
   videoEmbedUrl: "https://youtu.be/AOznCYzwSIw",
   videoPoster: "",
-  musicSrc: "",
+  // Plays in the background the whole time; pauses during videos; the music button stops it.
+  musicSrc: "music/zulfein.mp3",
+  // Hides most of YouTube's title/channel bar by zooming the video slightly. 1 = no zoom (full frame, YouTube bar may show).
+  videoCrop: 1.15,
   // The cinematic message begins automatically when the video ends.
   outroScenes: [
     {
