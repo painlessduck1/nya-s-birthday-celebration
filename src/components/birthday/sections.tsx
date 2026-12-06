@@ -233,13 +233,14 @@ function VideoTheater({ onClose, onEnded }: { onClose: () => void; onEnded: () =
         className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25">
         <X className="h-5 w-5" />
       </button>
-      <div className="flex w-full flex-1 items-center justify-center">
-        <div className="w-full" style={{ maxWidth: "min(100vw, calc((100dvh - 4.5rem) * 16 / 9))" }}>
+      <div className="flex w-full flex-1 items-center justify-center pb-20">
+        <div className="w-full" style={{ maxWidth: "min(100vw, calc((100dvh - 7rem) * 16 / 9))" }}>
           <VideoPlayer onEnded={onEnded} fullscreenTarget={wrapRef} />
         </div>
       </div>
       <button onClick={onEnded}
-        className="mb-4 mt-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-5 py-2 text-sm font-medium text-white backdrop-blur-md transition-transform hover:scale-105">
+        className="absolute left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105"
+        style={{ bottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
         One last thing for you <ArrowRight className="h-4 w-4" />
       </button>
     </div>
