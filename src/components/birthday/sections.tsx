@@ -262,6 +262,14 @@ export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => voi
     : "";
   const zoom = Math.max(1, videoCrop || 1);
 
+  const endedOnce = useRef(false);
+  const fireEnded = () => {
+    if (endedOnce.current) return;
+    endedOnce.current = true;
+    setPlaying(false);
+    onEndedRef.current?.();
+  };
+
   // The background song steps aside while a video plays.
   useEffect(() => { setVideoPlaying(playing); }, [playing]);
   useEffect(() => () => setVideoPlaying(false), []);
@@ -277,7 +285,7 @@ export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => voi
           onStateChange: (event) => {
             if (event.data === api.PlayerState.PLAYING) setPlaying(true);
             else if (event.data === api.PlayerState.PAUSED) setPlaying(false);
-            else if (event.data === api.PlayerState.ENDED) { setPlaying(false); onEndedRef.current?.(); }
+            else if (event.data === api.PlayerState.ENDED) fireEnded();
           },
         },
       });
@@ -285,8 +293,17 @@ export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => voi
       // The manual finale button remains available if YouTube's API is blocked.
     });
 
+    // Backup: if YouTube never reports "ended", notice the video reaching its last moments ourselves.
+    const watchdog = window.setInterval(() => {
+      const p = playerRef.current;
+      const d = p?.getDuration?.() ?? 0;
+      const t = p?.getCurrentTime?.() ?? 0;
+      if (d > 5 && t >= d - 0.6) fireEnded();
+    }, 500);
+
     return () => {
       cancelled = true;
+      window.clearInterval(watchdog);
       playerRef.current?.destroy();
       playerRef.current = null;
     };
@@ -311,7 +328,7 @@ export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => voi
           allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
       ) : videoSrc ? (
         <video ref={ref} src={asset(videoSrc)} poster={videoPoster ? asset(videoPoster) : undefined} preload="auto" playsInline autoPlay
-          onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={() => { setPlaying(false); onEndedRef.current?.(); }}
+          onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={fireEnded}
           className="h-full w-full object-contain" />
       ) : (
         <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
@@ -339,6 +356,8 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
   const [sceneIndex, setSceneIndex] = useState(0);
   const [typed, setTyped] = useState("");
   const [finished, setFinished] = useState(false);
+  const [typingDone, setTypingDone] = useState(false);
+  const skipRef = useRef<(() => void) | null>(null);
   const scene = scenes[Math.min(sceneIndex, scenes.length - 1)] ?? { title: "", body: "", final: false };
   const isFinal = sceneIndex === scenes.length - 1;
   const fullText = scene.body ? `${scene.title}\n${scene.body}` : scene.title;
@@ -348,6 +367,7 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
     setSceneIndex(0);
     setTyped("");
     setFinished(false);
+    setTypingDone(false);
   }, [open]);
 
   useEffect(() => {
@@ -364,13 +384,17 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
     let character = 0;
     setTyped("");
     setFinished(false);
+    setTypingDone(false);
 
+    // Text never moves on by itself: when it finishes typing it waits for a tap.
     const complete = () => {
-      if (isFinal) {
-        advance = window.setTimeout(() => setFinished(true), 700);
-      } else {
-        advance = window.setTimeout(() => setSceneIndex((index) => index + 1), Math.min(3600, 2100 + fullText.length * 7));
-      }
+      setTypingDone(true);
+      if (isFinal) advance = window.setTimeout(() => setFinished(true), 700);
+    };
+    skipRef.current = () => {
+      window.clearInterval(interval);
+      setTyped(fullText);
+      complete();
     };
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -390,8 +414,15 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
     return () => {
       window.clearInterval(interval);
       window.clearTimeout(advance);
+      skipRef.current = null;
     };
   }, [open, sceneIndex, fullText, isFinal]);
+
+  // Tap anywhere: first tap shows the whole text, next tap goes to the next screen.
+  const onTap = () => {
+    if (!typingDone) skipRef.current?.();
+    else if (!isFinal) setSceneIndex((index) => index + 1);
+  };
 
   if (!open) return null;
 
@@ -400,9 +431,9 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
   const titleComplete = typed.length >= scene.title.length;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`A final birthday message for ${birthday.name}`}
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-cinema px-6 py-20 text-center text-cinema-foreground">
-      <button onClick={onClose} aria-label="Close the final message"
+    <div role="dialog" aria-modal="true" aria-label={`A final birthday message for ${birthday.name}`} onClick={onTap}
+      className="cursor-pointer select-none fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-cinema px-6 py-20 text-center text-cinema-foreground">
+      <button onClick={(e) => { e.stopPropagation(); onClose(); }} aria-label="Close the final message"
         className="absolute right-5 top-5 grid h-11 w-11 place-items-center rounded-full border border-cinema-foreground/25 text-cinema-foreground/70 transition-colors hover:border-cinema-foreground/60 hover:text-cinema-foreground">
         <X className="h-5 w-5" />
       </button>
@@ -422,11 +453,11 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
         )}
         {isFinal && finished && (
           <div className="mt-12 flex flex-wrap items-center justify-center gap-3 animate-fade-up">
-            <button onClick={() => setSceneIndex(0)}
+            <button onClick={(e) => { e.stopPropagation(); setSceneIndex(0); }}
               className="inline-flex items-center gap-2 rounded-full border border-cinema-foreground/30 px-5 py-2.5 text-sm text-cinema-foreground transition-colors hover:border-cinema-foreground/70">
               <RotateCcw className="h-4 w-4" /> Read it again
             </button>
-            <button onClick={onClose}
+            <button onClick={(e) => { e.stopPropagation(); onClose(); }}
               className="rounded-full bg-cinema-foreground px-5 py-2.5 text-sm font-medium text-cinema transition-transform hover:scale-105">
               Return to our little world
             </button>
@@ -434,11 +465,18 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
         )}
       </div>
 
-      {!isFinal && (
-        <button onClick={() => setSceneIndex(scenes.length - 1)}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs uppercase tracking-[0.2em] text-cinema-foreground/50 transition-colors hover:text-cinema-foreground">
-          Go to the final wish
-        </button>
+      {!(isFinal && finished) && (
+        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 flex-col items-center gap-3">
+          {!isFinal && (
+            <button onClick={(e) => { e.stopPropagation(); setSceneIndex(scenes.length - 1); }}
+              className="whitespace-nowrap text-xs uppercase tracking-[0.2em] text-cinema-foreground/50 transition-colors hover:text-cinema-foreground">
+              Go to the final wish
+            </button>
+          )}
+          <p aria-hidden className="animate-pulse whitespace-nowrap text-sm tracking-[0.15em] text-cinema-foreground/70">
+            {typingDone && !isFinal ? "Tap anywhere to continue" : !typingDone ? "Tap to skip" : ""}
+          </p>
+        </div>
       )}
     </div>
   );
