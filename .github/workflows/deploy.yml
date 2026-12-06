@@ -23,15 +23,17 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
       - name: Prepare Pages folder
         run: |
-          INDEX=$(find .output dist -name index.html -not -path '*/node_modules/*' -print -quit 2>/dev/null)
-          if [ -z "$INDEX" ]; then echo "index.html not found after build"; ls -R .output dist 2>/dev/null | head -50; exit 1; fi
-          OUT=$(dirname "$INDEX")
-          cp "$INDEX" "$OUT/404.html"
+          OUT=.output/public
+          if [ ! -f "$OUT/index.html" ]; then
+            echo "index.html not found in $OUT after build. Build output:"
+            find .output -maxdepth 3 | head -60
+            exit 1
+          fi
+          cp "$OUT/index.html" "$OUT/404.html"
           touch "$OUT/.nojekyll"
-          echo "OUT=$OUT" >> "$GITHUB_ENV"
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ env.OUT }}
+          path: .output/public
   deploy:
     needs: build
     runs-on: ubuntu-latest
