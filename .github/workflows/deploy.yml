@@ -1,0 +1,43 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - name: Build
+        run: bun run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Prepare Pages folder
+        run: |
+          INDEX=$(find .output dist -name index.html -not -path '*/node_modules/*' -print -quit 2>/dev/null)
+          if [ -z "$INDEX" ]; then echo "index.html not found after build"; ls -R .output dist 2>/dev/null | head -50; exit 1; fi
+          OUT=$(dirname "$INDEX")
+          cp "$INDEX" "$OUT/404.html"
+          touch "$OUT/.nojekyll"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.OUT }}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
