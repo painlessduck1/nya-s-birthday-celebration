@@ -58,7 +58,8 @@ window.BDAY_CONFIG = {
 
   /* ---------- 6. Music ----------------------------------------------------- */
   music: {
-    src: "../music/zulfein.mp3",   // our song (the same file the page plays afterwards)
+    src: "assets/audio/hbd.mp3",   // the birthday song from the reference (the page behind plays our song)
+    songLength: 77.45,
     volume: 0.8,                   // 0 (silent) to 1 (full)
   },
 
@@ -129,7 +130,7 @@ window.BDAY_CONFIG = {
     cake: {                                               // scene 4: candles and the wish
       enter: "(Candles first. Then a wish.)",
       strike: "Strike a match",
-      strikeHint: "(Drag the match along the box.)",
+      strikeHint: "(Drag the match across the box to strike it.)",
       light: "Light the candles",
       lightHint: "(Touch the flame to each wick, or tap Light the candles.)",
       counter: "{n} of {total} lit",
