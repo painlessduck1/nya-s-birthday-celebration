@@ -6,7 +6,8 @@ import { asset } from "./asset";
 //  - plays the whole time the page is open (starts on the first tap if the browser blocks autoplay)
 //  - stops only when the visitor presses the music button (and stays stopped until they press it again)
 //  - pauses while any video is playing, then resumes afterwards (unless manually stopped)
-//  - stays quiet while the opening show (public/intro) is on screen: it plays the same song itself
+//  - stays quiet while the opening show (public/intro) is on screen (the show plays the birthday song),
+//    then starts by itself when the page is revealed
 
 let audio: HTMLAudioElement | null = null;
 let manualOff = false;
@@ -17,9 +18,13 @@ const listeners = new Set<() => void>();
 
 const notify = () => listeners.forEach((l) => l());
 
+function player() {
+  return (audio ??= Object.assign(new Audio(asset(birthday.musicSrc)), { loop: true, volume: 0.5 }));
+}
+
 function sync() {
   if (typeof window === "undefined" || !birthday.musicSrc || !started) return;
-  audio ??= Object.assign(new Audio(asset(birthday.musicSrc)), { loop: true, volume: 0.5 });
+  const audio = player();
   if (manualOff || videoPlaying || introPlaying) {
     audio.pause();
   } else {
@@ -37,6 +42,19 @@ function armFirstTap() {
     sync();
   };
   ["pointerdown", "touchend", "keydown", "click"].forEach((t) => window.addEventListener(t, go, { once: true }));
+}
+
+/**
+ * Call from inside a tap while the opening show is on screen. Browsers (iPhone especially) only let a song
+ * start by itself later if it was first touched during a tap, so this plays it silently for an instant.
+ */
+export function unlockMusic() {
+  if (typeof window === "undefined" || !birthday.musicSrc || !introPlaying) return;
+  const a = player();
+  a.muted = true;
+  a.play().catch(() => {});
+  a.pause();
+  a.muted = false;
 }
 
 /** Call once on page load. */
