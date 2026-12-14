@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Balloons, FloatingHearts, Sparkles } from "@/components/birthday/effects";
-import { BalloonGame, CinematicOutro, Finale, Gallery, Hero, MusicToggle, Reasons, WishCake } from "@/components/birthday/sections";
+import { BalloonGame, CinematicOutro, Finale, Gallery, Hero, IntroShow, LastCard, MusicToggle, Reasons } from "@/components/birthday/sections";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,6 +19,25 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [outroOpen, setOutroOpen] = useState(false);
+  // The opening show (public/intro) covers the page until the candle is blown out. It starts open so the very first
+  // paint is the show, never the page. Add ?intro=0 to the address to skip it while editing.
+  const [introRun, setIntroRun] = useState(0);
+  const [introOpen, setIntroOpen] = useState(true);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("intro") === "0") {
+      setIntroOpen(false);
+      setRevealed(true);
+    }
+  }, []);
+
+  const replay = () => {
+    window.scrollTo({ top: 0 });
+    setRevealed(false);
+    setIntroRun((n) => n + 1);
+    setIntroOpen(true);
+  };
 
   return (
     <main className="relative isolate overflow-x-hidden text-foreground">
@@ -29,18 +48,20 @@ function Index() {
         <FloatingHearts />
         <Sparkles count={35} seed={13} />
       </div>
-      <MusicToggle />
-      <Hero />
+      <MusicToggle active={revealed} />
+      {/* The key restarts the hero's entrance animation the moment the opening show fades away. */}
+      <Hero key={revealed ? "hero-live" : "hero-waiting"} />
       <Reasons />
       <Gallery />
       <BalloonGame onVideoEnd={() => setOutroOpen(true)} />
       {/* The page fades into deep plum for the last two sections. */}
       <div className="relative text-foreground">
         <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "var(--gradient-night)" }} />
-        <WishCake />
-        <Finale />
+        <LastCard />
+        <Finale onReplay={replay} />
       </div>
       <CinematicOutro open={outroOpen} onClose={() => setOutroOpen(false)} />
+      {introOpen && <IntroShow key={introRun} onReveal={() => setRevealed(true)} onClosed={() => setIntroOpen(false)} />}
     </main>
   );
 }
