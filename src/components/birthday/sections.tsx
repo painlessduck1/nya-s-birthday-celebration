@@ -632,7 +632,7 @@ export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClos
     >
       <iframe
         ref={frameRef}
-        src={asset("intro/index.html")}
+        src={asset("intro/index.html?v=4")}
         title="Birthday opening"
         allow="autoplay"
         className="absolute inset-0 h-full w-full border-0"
