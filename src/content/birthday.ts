@@ -28,7 +28,7 @@ export const birthday = {
   ],
   gameGoal: 10,
   gameReward: "You popped them all! Here's a little film, just for you 💖",
-  videoSrc: "video/H(1080p).mp4", // the file lives at public/video/H(1080p).mp4
+  videoSrc: "video/nya.mp4", // put your 1080p or 720p file at public/video/nya.mp4
   videoEmbedUrl: "https://youtu.be/AOznCYzwSIw",
   videoPoster: "",
   // Plays in the background the whole time; pauses during videos; the music button stops it.
