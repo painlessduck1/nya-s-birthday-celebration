@@ -2,6 +2,7 @@
 // Photos: drop files into /public/photos and set `src: "/photos/your-file.jpg"`.
 // Video: drop a file into /public/video and set `videoSrc: "/video/nya.mp4"`, or paste any YouTube link (watch, youtu.be or embed — unlisted videos work) into `videoEmbedUrl`.
 // Music: drop an mp3 into /public/music and set `musicSrc: "music/song.mp3"`.
+// Opening show (lights, record, projector, cake, match, candle): lives in /public/intro. Its words and settings are in /public/intro/config.js.
 
 export const birthday = {
   name: "Nya",
@@ -62,10 +63,8 @@ export const birthday = {
       final: true,
     },
   ],
-  // "Make a wish" cake, just before the finale.
-  wishKicker: "One more thing",
-  wishTitle: "Make a wish",
-  wishPrompt: "Close your eyes, think of something beautiful, and blow out the candle.",
-  wishDone: "Your wish is on its way. I hope every single one of them comes true. 💫",
+  // The last card, just before the finale (it took the place of the old "Make a wish" cake).
+  lastCardKicker: "The last card",
+  lastCard: ["lastly...", "I'd like to wish you one more time", "a very happy birthday, Nya ❤️"],
   finale: "Here's to another year of your light, your laughter, and us. I love you more than words, more than pictures, more than this whole little website could ever hold.",
 };
