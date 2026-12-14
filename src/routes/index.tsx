@@ -32,6 +32,16 @@ function Index() {
     }
   }, []);
 
+  // After the opening show, phones get the desktop layout (zoomed out to fit). The show itself stays
+  // phone-sized. Smaller number = bigger text; remove this block to go back to the phone layout.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!revealed || !meta) return;
+    const before = meta.getAttribute("content") ?? "width=device-width, initial-scale=1";
+    if (window.screen.width < 1024) meta.setAttribute("content", "width=1024");
+    return () => meta.setAttribute("content", before);
+  }, [revealed]);
+
   const replay = () => {
     window.scrollTo({ top: 0 });
     setRevealed(false);
