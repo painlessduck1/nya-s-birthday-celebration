@@ -63,5 +63,10 @@ export const birthday = {
       final: true,
     },
   ],
+  // "Make a wish" cake, just before the finale.
+  wishKicker: "One more thing",
+  wishTitle: "Make a wish",
+  wishPrompt: "Close your eyes, think of something beautiful, and blow out the candle.",
+  wishDone: "Your wish is on its way. I hope every single one of them comes true. 💫",
   finale: "Here's to another year of your light, your laughter, and us. I love you more than words, more than pictures, more than this whole little website could ever hold.",
 };
