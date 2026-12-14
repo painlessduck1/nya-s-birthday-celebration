@@ -338,3 +338,7 @@ body { font-family: var(--font-sans); background: var(--background); }
 .cinema-scene { animation: cinema-arrive 1.5s ease-out both; }
 .cinema-caret { animation: caret-blink 1s steps(1) infinite; }
 .cinema-final { animation: cinema-glow 5s ease-in-out infinite; }
+
+/* Phones showing the desktop layout: everything would look tiny, so scale it up. Change 150% to taste. */
+html.desktop-view { font-size: 150%; }
+html.desktop-view .gift { zoom: 1.5; }
