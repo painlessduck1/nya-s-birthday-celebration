@@ -80,7 +80,7 @@ export function FloatingHearts() {
       h.className = "heart";
       h.textContent = faces[Math.floor(Math.random() * faces.length)] ?? "💖";
       h.style.left = `${Math.random() * 100}%`;
-      h.style.fontSize = `${18 + Math.random() * 28}px`;
+      h.style.fontSize = `${14 + Math.random() * 20}px`;
       h.style.animationDuration = `${4 + Math.random() * 4}s`;
       box.appendChild(h);
       window.setTimeout(() => h.remove(), 8000);
