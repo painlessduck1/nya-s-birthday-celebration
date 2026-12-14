@@ -537,13 +537,13 @@ export function Finale() {
       {layer}
       <Panel>
         <p className="mb-4 text-sm uppercase tracking-[.35em] opacity-80">Happy Birthday</p>
-        <h2 className="mb-6 font-script text-7xl leading-[1.3] text-rose drop-shadow-lg sm:text-9xl" style={{ animation: "glow-pulse 4s ease-in-out infinite" }}>
+        <h2 className="mb-6 font-script text-7xl leading-[1.3] text-primary drop-shadow-lg sm:text-9xl" style={{ animation: "glow-pulse 4s ease-in-out infinite" }}>
           {birthday.name} 🎂
         </h2>
         <div className="mx-auto max-w-2xl rounded-3xl border border-white/25 bg-white/20 p-6 text-left">
           <p className="text-lg leading-8">{birthday.finale}</p>
         </div>
-        <p className="mt-8 font-script text-3xl text-rose">Forever yours, {birthday.from}</p>
+        <p className="mt-8 font-script text-3xl text-primary">Forever yours, {birthday.from}</p>
         <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="btn-love mt-8 px-8 py-4">Replay Magic ✨</button>
       </Panel>
     </section>
