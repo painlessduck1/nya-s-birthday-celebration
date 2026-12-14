@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Particles } from "@/components/birthday/effects";
-import { BalloonGame, CinematicOutro, Finale, Gallery, Hero, MusicToggle, Reasons } from "@/components/birthday/sections";
+import { Balloons, FloatingHearts, Sparkles } from "@/components/birthday/effects";
+import { BalloonGame, CinematicOutro, Finale, Gallery, Hero, MusicToggle, Reasons, WishCake } from "@/components/birthday/sections";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,18 +22,24 @@ function Index() {
 
   return (
     <main className="relative isolate overflow-x-hidden text-foreground">
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-20 top-1/4 h-80 w-80 rounded-full bg-rose/40 blur-3xl" style={{ animation: "blob 18s ease-in-out infinite" }} />
-        <div className="absolute -right-20 top-1/2 h-96 w-96 rounded-full bg-lavender/40 blur-3xl" style={{ animation: "blob 22s ease-in-out -6s infinite" }} />
-        <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-peach/50 blur-3xl" style={{ animation: "blob 20s ease-in-out -12s infinite" }} />
-        <Particles count={24} seed={13} />
+      {/* Backdrop: blush gradient, balloons, floating hearts and sparkles (sits behind every section). */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-20" style={{ background: "var(--gradient-sky)" }} />
+      <div aria-hidden className="pointer-events-none fixed inset-0">
+        <Balloons />
+        <FloatingHearts />
+        <Sparkles count={35} seed={13} />
       </div>
       <MusicToggle />
       <Hero />
       <Reasons />
       <Gallery />
       <BalloonGame onVideoEnd={() => setOutroOpen(true)} />
-      <Finale />
+      {/* The page fades into deep plum for the last two sections. */}
+      <div className="relative text-cinema-foreground">
+        <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "var(--gradient-night)" }} />
+        <WishCake />
+        <Finale />
+      </div>
       <CinematicOutro open={outroOpen} onClose={() => setOutroOpen(false)} />
     </main>
   );
