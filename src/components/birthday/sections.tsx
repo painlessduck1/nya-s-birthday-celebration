@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Heart, Music, Pause, Play, Camera, RotateCcw, ArrowRight, X, Maximize2 } from "lucide-react";
+import { Heart, Music, Pause, Play, Camera, RotateCcw, X } from "lucide-react";
 import { birthday } from "@/content/birthday";
 import { Reveal, seeded, useConfetti } from "./effects";
 import { loadYouTubeApi, toEmbedUrl, type YouTubePlayer } from "./video";
@@ -218,13 +218,6 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
             </div>
           )}
         </div>
-        {done && (
-          <div className="mt-8 animate-fade-up">
-            <button onClick={onVideoEnd} className="btn-love px-7 py-3">
-              One last thing for you <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
       </Panel>
       {theater && typeof document !== "undefined" && createPortal(
         <VideoTheater onClose={() => setTheater(false)} onEnded={() => { setTheater(false); onVideoEnd(); }} />,
@@ -234,39 +227,42 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
   );
 }
 
-/** Full-screen "cinema" overlay: the film fills the screen, nothing else on it. */
+/** Full-screen "cinema" overlay: only the film, no buttons. It closes by itself when the film ends. */
 function VideoTheater({ onClose, onEnded }: { onClose: () => void; onEnded: () => void }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, []);
   return (
-    <div ref={wrapRef} className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black animate-fade-up">
-      <button onClick={onClose} aria-label="Close video"
-        className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25">
-        <X className="h-5 w-5" />
-      </button>
-      <div className="flex w-full flex-1 items-center justify-center">
-        <div className="w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))" }}>
-          <VideoPlayer onEnded={onEnded} fullscreenTarget={wrapRef} />
-        </div>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black animate-fade-up">
+      <div className="w-full" style={{ maxWidth: "min(100vw, calc(100dvh * 16 / 9))" }}>
+        <VideoPlayer onEnded={onEnded} onStuck={onClose} />
       </div>
     </div>
   );
 }
 
-export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => void; fullscreenTarget?: RefObject<HTMLElement | null> }) {
+export function VideoPlayer({ onEnded, onStuck }: { onEnded?: () => void; onStuck?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const onEndedRef = useRef(onEnded);
   onEndedRef.current = onEnded;
   const [playing, setPlaying] = useState(false);
   const { videoSrc, videoEmbedUrl, videoPoster, videoCrop } = birthday;
-  const embed = toEmbedUrl(videoEmbedUrl);
+  // Your own video file wins: full quality, no YouTube branding. YouTube is only used if the file is missing.
+  const [fileFailed, setFileFailed] = useState(false);
+  const useFile = Boolean(videoSrc) && !fileFailed;
+  const embed = useFile ? "" : toEmbedUrl(videoEmbedUrl);
+  const [started, setStarted] = useState(false);
+  useEffect(() => { if (playing) setStarted(true); }, [playing]);
+  // If the film never starts (blocked, offline), give the page back instead of a black screen.
+  useEffect(() => {
+    if (started || !onStuck) return;
+    const t = window.setTimeout(onStuck, 30000);
+    return () => window.clearTimeout(t);
+  }, [started, onStuck]);
   // Clean player: no YouTube controls, keyboard hooks, annotations or related-video end screen.
   const embedSrc = embed
     ? `${embed}&controls=0&disablekb=1&fs=0&iv_load_policy=3&autoplay=1${typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}`
@@ -321,43 +317,29 @@ export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => voi
   }, [embed]);
 
   const toggle = () => {
-    if (embed) { if (playing) playerRef.current?.pauseVideo(); else playerRef.current?.playVideo(); }
+    // never pause YouTube: its paused screen shows the channel name and suggestions
+    if (embed) { if (!playing) playerRef.current?.playVideo(); }
     else if (ref.current) { if (ref.current.paused) void ref.current.play(); else ref.current.pause(); }
   };
 
-  const goFullscreen = () => {
-    const el = fullscreenTarget?.current ?? boxRef.current;
-    void el?.requestFullscreen?.().catch(() => {});
-  };
-
   return (
-    <div ref={boxRef} className="relative aspect-video w-full overflow-hidden bg-black sm:rounded-2xl">
+    <div className="relative aspect-video w-full overflow-hidden bg-black">
       {embed ? (
         <iframe ref={iframeRef} src={embedSrc} title="Birthday video"
           className="pointer-events-none absolute left-1/2 top-1/2 max-w-none border-0"
           style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, transform: `translate(-50%, -${Math.min(54, ((zoom - 0.5) / zoom) * 100)}%)` }}
           allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-      ) : videoSrc ? (
+      ) : useFile ? (
         <video ref={ref} src={asset(videoSrc)} poster={videoPoster ? asset(videoPoster) : undefined} preload="auto" playsInline autoPlay
-          onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={fireEnded}
+          onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={fireEnded} onError={() => setFileFailed(true)}
+          disablePictureInPicture disableRemotePlayback
           className="h-full w-full object-contain" />
       ) : (
         <div className="absolute inset-0" style={{ background: "var(--gradient-love)", opacity: 0.9 }} />
       )}
-      {/* Our own tap target + controls on top (YouTube's are switched off). */}
-      <button onClick={toggle} aria-label={playing ? "Pause video" : "Play video"}
-        className="absolute inset-0 flex items-center justify-center text-white">
-        {!playing && (
-          <span className="relative grid h-20 w-20 place-items-center rounded-full bg-black/40 backdrop-blur-md">
-            <span className="absolute inset-0 rounded-full border-2 border-white" style={{ animation: "pulse-ring 2s ease-out infinite" }} />
-            <Play className="ml-1 h-8 w-8 fill-current" />
-          </span>
-        )}
-      </button>
-      <button onClick={goFullscreen} aria-label="Fullscreen"
-        className="absolute bottom-3 right-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60">
-        <Maximize2 className="h-4 w-4" />
-      </button>
+      {/* An invisible tap layer: nothing is drawn over the film. Until YouTube is playing it stays black. */}
+      <button onClick={toggle} aria-label={playing ? "Video playing" : "Play video"}
+        className={`absolute inset-0 ${embed && !playing ? "bg-black" : ""}`} />
     </div>
   );
 }
@@ -512,37 +494,6 @@ export function LastCard() {
   );
 }
 
-export function Finale({ onReplay }: { onReplay: () => void }) {
-  const { rain, layer } = useConfetti();
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) { rain(100); io.disconnect(); }
-    }, { threshold: 0.5 });
-    io.observe(el);
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <section ref={ref} className="relative flex min-h-svh items-center px-4 py-12 sm:py-20">
-      {layer}
-      <Panel>
-        <p className="mb-4 text-sm uppercase tracking-[.35em] opacity-80">Happy Birthday</p>
-        <h2 className="mb-6 font-script text-7xl leading-[1.3] text-primary drop-shadow-lg sm:text-9xl" style={{ animation: "glow-pulse 4s ease-in-out infinite" }}>
-          {birthday.name} 🎂
-        </h2>
-        <div className="mx-auto max-w-2xl rounded-3xl border border-white/25 bg-white/20 p-6 text-left">
-          <p className="text-lg leading-8">{birthday.finale}</p>
-        </div>
-        <p className="mt-8 font-script text-3xl text-primary">Forever yours, {birthday.from}</p>
-        <button onClick={onReplay} className="btn-love mt-8 px-8 py-4">Replay Magic ✨</button>
-      </Panel>
-    </section>
-  );
-}
-
 export function MusicToggle({ active = true }: { active?: boolean }) {
   const on = useMusicOn();
   // The song starts once the opening show (IntroShow) is over.
@@ -564,7 +515,6 @@ export function MusicToggle({ active = true }: { active?: boolean }) {
 export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClosed: () => void }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [leaving, setLeaving] = useState(false);
-  const [stuck, setStuck] = useState(false);
   const revealRef = useRef(onReveal);
   const closedRef = useRef(onClosed);
   revealRef.current = onReveal;
@@ -593,7 +543,7 @@ export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClos
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frameRef.current?.contentWindow) return;
       const type = (e.data as { type?: string } | null)?.type;
-      if (type === "nya-intro-ready") { ready = true; setStuck(false); listenForTaps(); }
+      if (type === "nya-intro-ready") { ready = true; listenForTaps(); }
       if (type === "nya-intro-done") leave(1400);
     };
     // Taps inside the show also unlock our song, so it can start on its own when the page appears.
@@ -610,16 +560,17 @@ export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClos
     listenForTaps();
 
     window.addEventListener("message", onMessage);
-    // If the show never starts (blocked, offline), offer a way into the page instead of a black screen.
-    timers.push(window.setTimeout(() => { if (!ready) setStuck(true); }, 12000));
-    const skip = () => leave(0);
-    window.addEventListener("nya-intro-skip", skip);
+    // If the show never starts (blocked, offline), open the page instead of leaving a black screen.
+    // The show can be up before this code is listening, so also look inside the frame itself.
+    timers.push(window.setTimeout(() => {
+      const show = frameRef.current?.contentWindow as (Window & { BDAY?: { director?: { current(): unknown } } }) | null;
+      if (!ready && !show?.BDAY?.director?.current()) leave(0);
+    }, 12000));
 
     return () => {
       window.removeEventListener("message", onMessage);
       frame?.removeEventListener("load", listenForTaps);
       events.forEach((t) => tapped?.removeEventListener(t, unlockMusic, true));
-      window.removeEventListener("nya-intro-skip", skip);
       timers.forEach((t) => window.clearTimeout(t));
       document.body.style.overflow = prevOverflow;
       setIntroPlaying(false);
@@ -638,14 +589,6 @@ export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClos
         className="absolute inset-0 h-full w-full border-0"
         onLoad={() => frameRef.current?.contentWindow?.focus()}
       />
-      {stuck && !leaving && (
-        <button
-          onClick={() => window.dispatchEvent(new Event("nya-intro-skip"))}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full border border-white/40 bg-black/60 px-6 py-3 text-sm text-white backdrop-blur-md"
-        >
-          Open your surprise
-        </button>
-      )}
     </div>
   );
 }
