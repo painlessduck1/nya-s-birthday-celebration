@@ -1,0 +1,48 @@
+/* css/theme.css · dresses the opening show in the same colours and fonts as the page behind it
+   (blush pink, rose, deep plum, gold; Pacifico + Poppins). Loaded last, so it wins. */
+:root{
+  --c-midnight:#1e0828;
+  --c-tungsten:#ff9ecb;
+  --c-wick:#ffffff;
+  --c-surprise:#f2559a;
+  --c-smoke:#ffe3f0;
+  --c-tape:#ffffff;
+  --c-gaffer:#5a1d55;
+  --c-ink:#c21870;           /* pink lettering on white, like the page's buttons */
+  --rgb-midnight:30,8,40;
+  --rgb-tungsten:255,158,203;
+  --rgb-wick:255,240,247;
+  --rgb-moon:232,140,220;
+  --font-display:'Pacifico', cursive;
+  --font-hand:'Poppins', system-ui, sans-serif;
+  --font-script:'Poppins', system-ui, sans-serif;
+  --hand-axes:normal;
+  --glow-text:0 .05em .6em rgba(255,110,180,.7);
+  --glow-lamp:0 0 24px rgba(var(--rgb-tungsten),.8);
+}
+
+/* lights off: deep plum. Lights on: the page's blush-to-plum glow */
+.room, body{background-color:var(--c-midnight)}
+.room__base{background:radial-gradient(120% 70% at 50% 0%, #4a1450, #2a0a36 55%, #180420)}
+.room__warm{background:
+  radial-gradient(75% 38% at 50% 8%, rgba(255,228,240,.75), transparent 70%),
+  linear-gradient(180deg, #e9609f 0%, #f27db4 26%, #d94c92 50%, #8d2670 74%, #3b0d48 100%)}
+.room__candle{background:radial-gradient(var(--candle-r,48vmax) circle at var(--candle-x,50%) var(--candle-y,62%),
+  rgba(255,214,150,.6), rgba(255,120,180,.3) 45%, transparent 75%)}
+
+/* words stay readable on the bright pink */
+.chrome, .dock, .scene-ui{text-shadow:0 1px 6px rgba(60,5,50,.65)}
+.dock [data-action], .scene-ui [data-action]{text-shadow:none}
+
+/* bulbs: bright, with a soft breathing glow */
+.festoon .wire{stroke:#7a3a72}
+.festoon .cap{fill:#5a2458}
+.festoon .lit{filter:drop-shadow(0 0 5px #fff3c4) drop-shadow(0 0 12px #ff8cc4)}
+.festoon .lit .glow{opacity:1;animation:bulb-breathe 2.4s ease-in-out infinite alternate}
+.festoon .bulb:nth-of-type(odd) .lit .glow{animation-delay:-1.2s}
+@keyframes bulb-breathe{from{opacity:.65}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .festoon .lit .glow{animation:none} }
+
+/* no grey table panel behind the cake: just the room, with a soft rose edge for the table */
+.shot-table__top{background:none}
+.shot-table__top::after{background:linear-gradient(90deg,transparent,rgba(255,200,226,.55),transparent)}
