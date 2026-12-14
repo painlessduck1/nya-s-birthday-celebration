@@ -35,7 +35,7 @@ function Index() {
       <Gallery />
       <BalloonGame onVideoEnd={() => setOutroOpen(true)} />
       {/* The page fades into deep plum for the last two sections. */}
-      <div className="night relative text-cinema-foreground">
+      <div className="relative text-foreground">
         <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "var(--gradient-night)" }} />
         <WishCake />
         <Finale />
