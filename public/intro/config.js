@@ -46,7 +46,7 @@ window.BDAY_CONFIG = {
   /* ---------- 4. The cake -------------------------------------------------- */
   age: null,             // optional. A number like 24 puts number candles "2" and "4"
                          // on the cake. null = plain candles instead
-  candles: 1,            // how many plain candles when age is null (1 to 9)
+  candles: 5,            // how many plain candles when age is null (1 to 9)
 
   /* ---------- 5. Photos (1 to 12, any shape) ------------------------------- */
   // Every photo is shown whole, never cropped. "caption" is optional: "" = none.
@@ -130,12 +130,12 @@ window.BDAY_CONFIG = {
       enter: "(Candles first. Then a wish.)",
       strike: "Strike a match",
       strikeHint: "(Drag the match along the box.)",
-      light: "Light the candle",
-      lightHint: "(Touch the flame to the wick, or tap Light the candle.)",
+      light: "Light the candles",
+      lightHint: "(Touch the flame to each wick, or tap Light the candles.)",
       counter: "{n} of {total} lit",
       candleAria: "Light candle {n} of {total}",
       wish: "Make a wish. Take your time.",
-      hold: "Hold to blow out the candle",
+      hold: "Hold to blow out the candles",
       holdLonger: "Hold it a little longer.",
       useMic: "or blow into your mic",
       micNote: "(Nothing is recorded.)",
