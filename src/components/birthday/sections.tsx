@@ -1,41 +1,43 @@
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Gift, Heart, Music, Pause, Play, ChevronDown, Camera, RotateCcw, ArrowRight, X, Maximize2 } from "lucide-react";
+import { Heart, Music, Pause, Play, Camera, RotateCcw, ArrowRight, X, Maximize2 } from "lucide-react";
 import { birthday } from "@/content/birthday";
-import { Particles, Reveal, seeded, useConfetti } from "./effects";
+import { Reveal, seeded, useConfetti } from "./effects";
 import { loadYouTubeApi, toEmbedUrl, type YouTubePlayer } from "./video";
 import { asset } from "@/lib/asset";
 import { setVideoPlaying, startMusic, toggleMusic, useMusicOn } from "@/lib/music";
 
-function Heading({ kicker, title }: { kicker: string; title: string }) {
+/** Frosted-glass card that pops in on scroll, like the reference page's steps. */
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <Reveal className="mb-12 text-center">
-      <p className="mb-3 text-xs font-medium uppercase tracking-[0.35em] text-muted-foreground">{kicker}</p>
-      <h2 className="font-display text-4xl font-semibold text-gradient sm:text-6xl">{title}</h2>
+    <Reveal className="mx-auto w-full max-w-5xl">
+      <div className={`glass rounded-[2rem] p-6 text-center sm:p-10 ${className}`}>{children}</div>
     </Reveal>
   );
 }
 
+function Heading({ kicker, title }: { kicker: string; title: string }) {
+  return (
+    <div className="mb-8 sm:mb-10">
+      <p className="mb-3 text-sm uppercase tracking-[.35em] opacity-80">{kicker}</p>
+      <h2 className="font-script text-4xl leading-snug drop-shadow-lg sm:text-6xl">{title}</h2>
+    </div>
+  );
+}
+
 export function Hero() {
-    return (
-    <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 text-center">
-      <div aria-hidden className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-rose/50 blur-3xl" />
-      <div aria-hidden className="absolute -right-24 bottom-10 h-[28rem] w-[28rem] rounded-full bg-lavender/50 blur-3xl" />
-      <div aria-hidden className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/40 blur-3xl" />
-      <Particles />
-      <p className="relative mb-4 text-xs font-medium uppercase tracking-[0.4em] text-muted-foreground animate-fade-up">Happy Birthday</p>
-      <h1 className="relative px-6 pb-4 font-script text-[7.5rem] leading-[1.1] sm:text-[12rem]">
-        <span className="animate-write inline-block px-6 text-gradient" style={{ filter: "drop-shadow(0 6px 24px oklch(0.7 0.18 10 / 45%))" }}>{birthday.name}</span>
-      </h1>
-      <div className="relative mt-8 max-w-xl space-y-2 font-display text-xl italic sm:text-2xl">
-        {birthday.heroLines.map((line, i) => (
-          <p key={i} className="animate-fade-up" style={{ animationDelay: `${1.6 + i * 0.9}s` }}>{line}</p>
-        ))}
+  return (
+    <section className="relative flex min-h-svh items-center justify-center px-4 py-10">
+      <div className="glass animate-pop-in w-full max-w-3xl rounded-[2rem] p-6 text-center sm:p-10">
+        <p className="mb-4 text-sm uppercase tracking-[.35em]">Happy Birthday</p>
+        <h1 className="mb-6 font-script text-7xl leading-[1.3] drop-shadow-lg sm:text-9xl">{birthday.name}</h1>
+        <div className="mx-auto mb-8 max-w-xl space-y-2 text-lg sm:text-xl">
+          {birthday.heroLines.map((line, i) => (
+            <p key={i} className="animate-fade-up" style={{ animationDelay: `${0.8 + i * 0.7}s` }}>{line}</p>
+          ))}
+        </div>
+        <a href="#reasons" className="btn-love animate-fade-up px-8 py-4" style={{ animationDelay: "3s" }}>Open Your Surprise 💝</a>
       </div>
-      <a href="#reasons" className="absolute bottom-10 flex flex-col items-center gap-1 text-sm text-muted-foreground animate-fade-up" style={{ animationDelay: "4.5s" }}>
-        Tap to begin
-        <ChevronDown className="h-5 w-5 animate-bounce" />
-      </a>
     </section>
   );
 }
@@ -51,32 +53,36 @@ export function Reasons() {
     });
   };
   return (
-    <section id="reasons" className="relative px-5 py-28">
+    <section id="reasons" className="relative px-4 py-12 sm:py-20">
       {layer}
-      <Heading kicker="Open each one" title="Little gifts for you" />
-      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
-        {birthday.reasons.map((r, i) => (
-          <Reveal key={i} delay={i * 80}>
-            <button onClick={(e) => toggle(i, e)} aria-label={open.has(i) ? r.title : `Open gift ${i + 1}`}
-              className={`group relative aspect-[3/4] w-full [perspective:1000px] ${open.has(i) ? "flipped" : ""}`}>
-              <div className="flip-inner relative h-full w-full">
-                <div className="face absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl glass shadow-glow transition-transform duration-500 group-hover:-translate-y-1">
-                  <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gold shadow-glow" style={{ animation: `sway 3s ease-in-out ${i * 0.2}s infinite` }}>
-                    <Gift className="h-8 w-8 text-primary-foreground" />
+      <Panel>
+        <Heading kicker="Tap each gift gently" title="Little gifts for you" />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-5">
+          {birthday.reasons.map((r, i) => (
+            <Reveal key={i} delay={i * 80}>
+              <button onClick={(e) => toggle(i, e)} aria-label={open.has(i) ? r.title : `Open gift ${i + 1}`}
+                className={`group relative aspect-[3/4] w-full [perspective:1000px] ${open.has(i) ? "flipped" : ""}`}>
+                <div className="flip-inner relative h-full w-full">
+                  <div className="face absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl border border-white/25 bg-white/15">
+                    <div className="grid h-28 w-full place-items-center">
+                      <div className={`gift-box scale-[.62] sm:scale-[.8] ${open.has(i) ? "open" : ""}`} style={{ animationDelay: `${i * 0.2}s` }}>
+                        <div className="gift-lid" />
+                      </div>
+                    </div>
+                    <span className="font-semibold">Gift #{i + 1}</span>
+                    <span className="text-xs opacity-80">tap to open</span>
                   </div>
-                  <span className="font-display text-lg">Gift #{i + 1}</span>
-                  <span className="text-xs text-muted-foreground">tap to open</span>
+                  <div className="face face-back absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl bg-love p-4 text-white shadow-glow">
+                    <Heart className="h-6 w-6 fill-current" />
+                    <h3 className="font-script text-xl leading-snug">{r.title}</h3>
+                    <p className="text-sm leading-relaxed">{r.text}</p>
+                  </div>
                 </div>
-                <div className="face face-back absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl bg-primary p-4 text-primary-foreground shadow-glow">
-                  <Heart className="h-6 w-6 fill-current" />
-                  <h3 className="font-display text-xl font-semibold">{r.title}</h3>
-                  <p className="text-sm leading-relaxed opacity-90">{r.text}</p>
-                </div>
-              </div>
-            </button>
-          </Reveal>
-        ))}
-      </div>
+              </button>
+            </Reveal>
+          ))}
+        </div>
+      </Panel>
     </section>
   );
 }
@@ -90,37 +96,39 @@ function TiltCard({ src, caption, i }: { src: string; caption: string; i: number
     el.style.transform = `perspective(900px) rotateY(${x * 12}deg) rotateX(${-y * 12}deg) scale(1.03)`;
   };
   const reset = () => { if (ref.current) ref.current.style.transform = ""; };
-  const hues = [10, 50, 300, 80, 340, 30];
+  const hues = [350, 305, 98, 22, 0, 209];
   return (
     <div ref={ref} onMouseMove={onMove} onMouseLeave={reset}
-      className="group relative overflow-hidden rounded-3xl bg-card p-3 shadow-glow transition-transform duration-300 ease-out">
+      className="glass group relative overflow-hidden rounded-3xl p-3 transition-transform duration-300 ease-out">
       <div className={`relative overflow-hidden rounded-2xl ${i % 3 === 1 ? "aspect-[3/4]" : "aspect-square"}`}>
         {src ? (
           <img src={asset(src)} alt={caption} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-primary-foreground transition-transform duration-700 group-hover:scale-110"
-            style={{ background: `linear-gradient(135deg, oklch(0.8 0.09 ${hues[i % 6]}), oklch(0.72 0.1 ${(hues[i % 6] ?? 0) + 40}))` }}>
-            <Camera className="h-8 w-8 opacity-80" />
-            <span className="text-xs uppercase tracking-widest opacity-80">Photo {i + 1}</span>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-white transition-transform duration-700 group-hover:scale-110"
+            style={{ background: `linear-gradient(135deg, oklch(0.75 0.15 ${hues[i % 6]}), oklch(0.65 0.18 ${(hues[i % 6] ?? 0) + 30}))` }}>
+            <Camera className="h-8 w-8 opacity-90" />
+            <span className="text-xs uppercase tracking-widest opacity-90">Photo {i + 1}</span>
           </div>
         )}
       </div>
-      <p className="px-2 pb-1 pt-3 text-center font-display text-lg italic">{caption}</p>
+      <p className="px-2 pb-1 pt-3 text-center text-sm font-semibold">{caption}</p>
     </div>
   );
 }
 
 export function Gallery() {
   return (
-    <section className="relative px-5 py-28">
-      <Heading kicker="Our memories" title="Moments with you" />
-      <div className="mx-auto max-w-5xl columns-2 gap-4 sm:gap-6 md:columns-3">
-        {birthday.photos.map((p, i) => (
-          <Reveal key={i} delay={i * 100} className="mb-4 break-inside-avoid sm:mb-6">
-            <TiltCard src={p.src} caption={p.caption} i={i} />
-          </Reveal>
-        ))}
-      </div>
+    <section className="relative px-4 py-12 sm:py-20">
+      <Panel>
+        <Heading kicker="Our memories" title="Moments with you" />
+        <div className="columns-2 gap-4 text-left sm:gap-6 md:columns-3">
+          {birthday.photos.map((p, i) => (
+            <Reveal key={i} delay={i * 100} className="mb-4 break-inside-avoid sm:mb-6">
+              <TiltCard src={p.src} caption={p.caption} i={i} />
+            </Reveal>
+          ))}
+        </div>
+      </Panel>
     </section>
   );
 }
@@ -131,11 +139,11 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
   const [popped, setPopped] = useState<Set<number>>(new Set());
   const [pops, setPops] = useState<{ id: number; x: number; y: number; hue: number }[]>([]);
   const [theater, setTheater] = useState(false);
-  const { fire, layer } = useConfetti();
+  const { fire, rain, layer } = useConfetti();
   const r = seeded(round * 31 + 5);
-  const hues = [5, 45, 310, 80, 340, 200];
+  const hues = [350, 305, 98, 22, 0, 209];
   const balloons = Array.from({ length: goal }, (_, i) => ({
-    i, left: 4 + r() * 80, dur: 8 + r() * 6, delay: -r() * 12, hue: hues[i % hues.length] ?? 5,
+    i, left: 4 + r() * 80, dur: 8 + r() * 6, delay: -r() * 12, hue: hues[i % hues.length] ?? 350,
     size: 0.8 + r() * 0.45, sway: 2 + r() * 2,
   }));
   const stars = Array.from({ length: 18 }, (_, i) => ({ i, l: r() * 100, t: r() * 90, d: r() * 3 }));
@@ -150,30 +158,26 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
       setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 900);
     }
     fire(e.clientX, e.clientY);
+    if (popped.size + 1 >= goal) rain(100);
     setPopped((s) => new Set(s).add(i));
   };
   return (
-    <section className="relative px-5 py-28">
+    <section className="relative px-4 py-12 sm:py-20">
       {layer}
-      <Heading kicker="A little game" title="Pop the balloons" />
-      <Reveal className="mx-auto max-w-3xl">
-        <p className="mb-4 text-center text-muted-foreground">Pop all {goal} balloons to unlock a surprise 🎁</p>
-        <div className="relative h-[32rem] overflow-hidden rounded-[2rem] border-4 border-card shadow-glow"
-          style={{ background: "linear-gradient(180deg, oklch(0.88 0.08 250), oklch(0.92 0.07 330) 55%, oklch(0.94 0.08 60))" }}>
-          {/* sky decorations */}
+      <Panel>
+        <Heading kicker="A little game" title="Pop the balloons" />
+        <p className="mb-6">Pop all {goal} balloons to unlock a surprise 🎁</p>
+        <div className="relative h-[32rem] overflow-hidden rounded-3xl border border-white/20 bg-white/15 text-left">
           {stars.map((s) => (
-            <span key={s.i} aria-hidden className="absolute text-gold" style={{ left: `${s.l}%`, top: `${s.t}%`, animation: `twinkle 2.5s ease-in-out ${s.d}s infinite`, fontSize: 12 }}>✦</span>
+            <span key={s.i} aria-hidden className="absolute text-white" style={{ left: `${s.l}%`, top: `${s.t}%`, animation: `twinkle 2.5s ease-in-out ${s.d}s infinite`, fontSize: 12 }}>✦</span>
           ))}
-          {[0, 1, 2].map((c) => (
-            <div key={c} aria-hidden className="absolute h-14 w-40 rounded-full bg-card/80 blur-md"
-              style={{ top: `${10 + c * 22}%`, left: 0, animation: `cloud ${40 + c * 15}s linear ${-c * 14}s infinite` }} />
-          ))}
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 rounded-t-[50%] bg-card/70 blur-sm" />
-          {/* progress hearts */}
-          <div className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-card px-4 py-2 shadow-glow">
-            {Array.from({ length: goal }, (_, i) => (
-              <Heart key={i} className={`h-4 w-4 transition-all duration-300 ${i < popped.size ? "scale-110 fill-primary text-primary" : "text-muted-foreground/40"}`} />
-            ))}
+          {/* progress hearts (shake on every pop, like the reference's heart game) */}
+          <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2">
+            <div key={popped.size} className={`flex gap-1 rounded-full bg-white/30 px-4 py-2 backdrop-blur-md ${popped.size > 0 ? "shake" : ""}`}>
+              {Array.from({ length: goal }, (_, i) => (
+                <Heart key={i} className={`h-4 w-4 transition-all duration-300 ${i < popped.size ? "scale-110 fill-primary text-primary" : "text-foreground/30"}`} />
+              ))}
+            </div>
           </div>
           {!done && balloons.map((b) => !popped.has(b.i) && (
             <button key={`${round}-${b.i}`} onClick={(e) => pop(b.i, b.hue, e)} aria-label="Pop balloon"
@@ -181,44 +185,42 @@ export function BalloonGame({ onVideoEnd }: { onVideoEnd: () => void }) {
               style={{ left: `${b.left}%`, animation: `float-up ${b.dur}s linear ${b.delay}s infinite` }}>
               <span className="block origin-bottom transition-transform hover:scale-110" style={{ animation: `sway ${b.sway}s ease-in-out infinite`, scale: b.size }}>
                 <span className="relative block h-24 w-20 rounded-[50%_50%_48%_48%]"
-                  style={{ background: `radial-gradient(circle at 32% 28%, oklch(0.97 0.03 ${b.hue}) 0 8%, oklch(0.75 0.17 ${b.hue}) 45%, oklch(0.58 0.2 ${b.hue}))`,
+                  style={{ background: `radial-gradient(circle at 32% 28%, oklch(0.97 0.03 ${b.hue}) 0 8%, oklch(0.75 0.17 ${b.hue}) 45%, oklch(0.62 0.2 ${b.hue}))`,
                     boxShadow: `0 10px 25px -8px oklch(0.55 0.2 ${b.hue} / 60%)` }}>
                   <span className="absolute -bottom-1.5 left-1/2 h-0 w-0 -translate-x-1/2 border-x-[6px] border-b-[8px] border-x-transparent"
-                    style={{ borderBottomColor: `oklch(0.58 0.2 ${b.hue})` }} />
+                    style={{ borderBottomColor: `oklch(0.62 0.2 ${b.hue})` }} />
                 </span>
-                <svg width="20" height="50" className="mx-auto" aria-hidden><path d="M10 0 Q2 12 10 25 T10 50" stroke="oklch(0.5 0.05 350 / 60%)" fill="none" strokeWidth="1.2" /></svg>
+                <svg width="20" height="50" className="mx-auto" aria-hidden><path d="M10 0 Q2 12 10 25 T10 50" stroke="oklch(1 0 0 / 70%)" fill="none" strokeWidth="1.5" /></svg>
               </span>
             </button>
           ))}
           {pops.map((p) => (
             <div key={p.id} aria-hidden className="pointer-events-none absolute" style={{ left: p.x, top: p.y }}>
               <span className="absolute -left-10 -top-10 block h-20 w-20 rounded-full border-4" style={{ borderColor: `oklch(0.7 0.18 ${p.hue})`, animation: "pop-out .5s ease-out forwards" }} />
-              <span className="absolute left-0 top-0 whitespace-nowrap font-display text-2xl font-semibold text-primary" style={{ animation: "float-text .9s ease-out forwards" }}>Pop! 💕</span>
+              <span className="absolute left-0 top-0 whitespace-nowrap font-script text-2xl text-primary" style={{ animation: "float-text .9s ease-out forwards" }}>Pop! 💕</span>
             </div>
           ))}
           {done && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-card/60 p-4 text-center backdrop-blur-sm animate-fade-up sm:p-8">
-              <p className="max-w-md font-display text-xl font-semibold sm:text-2xl">{birthday.gameReward}</p>
-              <button onClick={() => setTheater(true)}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-primary-foreground shadow-glow transition-transform hover:scale-105">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-white/30 p-4 text-center backdrop-blur-sm animate-fade-up sm:p-8">
+              <p className="max-w-md text-xl font-semibold sm:text-2xl">{birthday.gameReward}</p>
+              <button onClick={() => setTheater(true)} className="btn-love px-6 py-3">
                 <Play className="h-5 w-5 fill-current" /> Watch your film
               </button>
               <button onClick={() => { setPopped(new Set()); setRound((n) => n + 1); setTheater(false); }}
-                className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-card px-5 py-2 text-sm text-primary shadow-glow">
+                className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/20 px-5 py-2 text-sm transition-transform hover:scale-105">
                 <RotateCcw className="h-4 w-4" /> Play again
               </button>
             </div>
           )}
         </div>
         {done && (
-          <div className="mt-8 text-center animate-fade-up">
-            <button onClick={onVideoEnd}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 font-semibold text-primary-foreground shadow-glow transition-transform hover:scale-105">
+          <div className="mt-8 animate-fade-up">
+            <button onClick={onVideoEnd} className="btn-love px-7 py-3">
               One last thing for you <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         )}
-      </Reveal>
+      </Panel>
       {theater && typeof document !== "undefined" && createPortal(
         <VideoTheater onClose={() => setTheater(false)} onEnded={() => { setTheater(false); onVideoEnd(); }} />,
         document.body,
@@ -335,7 +337,7 @@ export function VideoPlayer({ onEnded, fullscreenTarget }: { onEnded?: () => voi
           onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={fireEnded}
           className="h-full w-full object-contain" />
       ) : (
-        <div className="absolute inset-0" style={{ background: "var(--gradient-text)", opacity: 0.9 }} />
+        <div className="absolute inset-0" style={{ background: "var(--gradient-love)", opacity: 0.9 }} />
       )}
       {/* Our own tap target + controls on top (YouTube's are switched off). */}
       <button onClick={toggle} aria-label={playing ? "Pause video" : "Play video"}
@@ -444,13 +446,13 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
 
       <div key={sceneIndex} className="cinema-scene mx-auto w-full max-w-3xl" aria-live="polite">
         <h2 className={scene.final
-          ? "cinema-final whitespace-pre-line font-script text-5xl leading-tight text-gold sm:text-7xl"
-          : "whitespace-pre-line font-display text-3xl font-semibold leading-tight sm:text-5xl"}>
+          ? "cinema-final whitespace-pre-line font-script text-5xl leading-snug text-rose sm:text-7xl"
+          : "whitespace-pre-line font-script text-3xl leading-snug sm:text-4xl"}>
           {typedTitle}
           {(!scene.body || !titleComplete) && <span aria-hidden className="cinema-caret ml-1 inline-block h-[0.9em] w-px bg-cinema-foreground/70" />}
         </h2>
         {scene.body && titleComplete && (
-          <p className="mt-7 whitespace-pre-line font-display text-xl leading-relaxed text-cinema-foreground/85 sm:text-2xl">
+          <p className="mt-7 whitespace-pre-line text-lg font-light leading-relaxed text-cinema-foreground/85 sm:text-xl">
             {typedBody}
             <span aria-hidden className="cinema-caret ml-1 inline-block h-[1em] w-px bg-cinema-foreground/70" />
           </p>
@@ -486,33 +488,59 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
   );
 }
 
-export function Finale() {
-  const r = seeded(99);
-  const rays = Array.from({ length: 12 }, (_, i) => i);
-  const sparkles = Array.from({ length: 30 }, (_, i) => ({ i, l: r() * 100, t: r() * 100, d: r() * 3 }));
+export function WishCake() {
+  const [lit, setLit] = useState(true);
+  const { rain, layer } = useConfetti();
+  const blow = () => { setLit(false); rain(120); };
   return (
-    <section className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6 py-28 text-center">
-      <div aria-hidden className="absolute left-1/2 top-1/2 h-[140vmax] w-[140vmax] -translate-x-1/2 -translate-y-1/2 opacity-30" style={{ animation: "spin-slow 60s linear infinite" }}>
-        {rays.map((i) => (
-          <span key={i} className="absolute left-1/2 top-0 h-1/2 w-24 origin-bottom -translate-x-1/2"
-            style={{ transform: `rotate(${i * 30}deg)`, background: "linear-gradient(to top, var(--gold), transparent)" }} />
-        ))}
-      </div>
-      {sparkles.map((s) => (
-        <span key={s.i} aria-hidden className="absolute h-1.5 w-1.5 rounded-full bg-gold animate-pulse"
-          style={{ left: `${s.l}%`, top: `${s.t}%`, animationDelay: `${s.d}s`, boxShadow: "0 0 10px var(--gold)" }} />
-      ))}
-      <Particles count={20} seed={42} />
-      <Reveal className="relative">
-        <p className="font-display text-3xl italic sm:text-5xl">Happy Birthday</p>
-        <h2 className="font-script text-[6rem] leading-tight text-primary sm:text-[10rem]" style={{ animation: "glow-pulse 4s ease-in-out infinite" }}>
-          {birthday.name}
+    <section className="relative px-4 py-12 sm:py-20">
+      {layer}
+      <Panel>
+        <Heading kicker={birthday.wishKicker} title={birthday.wishTitle} />
+        <div className="cake mb-8 mt-14">
+          <div className={`flame ${lit ? "" : "out"}`} />
+          <div className="candle" />
+          <div className="cake-top" />
+          <div className="cake-base" />
+        </div>
+        <p className="mx-auto mb-6 max-w-md" aria-live="polite">{lit ? birthday.wishPrompt : birthday.wishDone}</p>
+        {lit ? (
+          <button onClick={blow} className="btn-love px-8 py-4">Blow Candle 🕯️</button>
+        ) : (
+          <button onClick={() => setLit(true)} className="btn-love px-8 py-4">Light it again ✨</button>
+        )}
+      </Panel>
+    </section>
+  );
+}
+
+export function Finale() {
+  const { rain, layer } = useConfetti();
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) { rain(100); io.disconnect(); }
+    }, { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <section ref={ref} className="relative flex min-h-svh items-center px-4 py-12 sm:py-20">
+      {layer}
+      <Panel>
+        <p className="mb-4 text-sm uppercase tracking-[.35em] opacity-80">Happy Birthday</p>
+        <h2 className="mb-6 font-script text-7xl leading-[1.3] text-rose drop-shadow-lg sm:text-9xl" style={{ animation: "glow-pulse 4s ease-in-out infinite" }}>
+          {birthday.name} 🎂
         </h2>
-      </Reveal>
-      <Reveal delay={300} className="relative mt-6 max-w-2xl">
-        <p className="font-display text-xl leading-relaxed sm:text-2xl">{birthday.finale}</p>
-        <p className="mt-10 font-script text-4xl text-primary">Forever yours, {birthday.from}</p>
-      </Reveal>
+        <div className="mx-auto max-w-2xl rounded-3xl border border-white/25 bg-white/20 p-6 text-left">
+          <p className="text-lg leading-8">{birthday.finale}</p>
+        </div>
+        <p className="mt-8 font-script text-3xl text-rose">Forever yours, {birthday.from}</p>
+        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="btn-love mt-8 px-8 py-4">Replay Magic ✨</button>
+      </Panel>
     </section>
   );
 }
