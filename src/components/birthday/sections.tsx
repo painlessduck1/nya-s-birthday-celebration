@@ -64,9 +64,14 @@ export function Reasons() {
                 className={`group relative aspect-[3/4] w-full [perspective:1000px] ${open.has(i) ? "flipped" : ""}`}>
                 <div className="flip-inner relative h-full w-full">
                   <div className="face absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl border border-white/25 bg-white/15">
-                    <div className="grid h-28 w-full place-items-center">
-                      <div className={`gift-box scale-[.62] sm:scale-[.8] ${open.has(i) ? "open" : ""}`} style={{ animationDelay: `${i * 0.2}s` }}>
-                        <div className="gift-lid" />
+                    <div className="grid h-32 w-full place-items-center pt-4">
+                      <div className={`gift scale-90 sm:scale-100 ${open.has(i) ? "open" : ""}`} style={{ ["--d" as string]: `${i * 0.25}s` }}>
+                        <div className="gift-glow" />
+                        <div className="gift-body" />
+                        <div className="gift-lid"><span className="gift-bow"><i /><i /><b /></span></div>
+                        {[["-46px", "-70px", "✦"], ["44px", "-76px", "💖"], ["-62px", "-30px", "✦"], ["60px", "-40px", "✦"], ["-14px", "-96px", "💖"], ["20px", "-92px", "✦"]].map(([x, y, g], k) => (
+                          <span key={k} aria-hidden className="gift-spark" style={{ ["--x" as string]: x, ["--y" as string]: y, ["--i" as string]: k }}>{g}</span>
+                        ))}
                       </div>
                     </div>
                     <span className="font-semibold">Gift #{i + 1}</span>
