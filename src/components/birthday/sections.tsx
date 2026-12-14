@@ -57,11 +57,11 @@ export function Reasons() {
       {layer}
       <Panel>
         <Heading kicker="Tap each gift gently" title="Little gifts for you" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
           {birthday.reasons.map((r, i) => (
             <Reveal key={i} delay={i * 80}>
               <button onClick={(e) => toggle(i, e)} aria-label={open.has(i) ? r.title : `Open gift ${i + 1}`}
-                className={`group relative aspect-[3/4] w-full [perspective:1000px] ${open.has(i) ? "flipped" : ""}`}>
+                className={`group relative aspect-[3/4.6] w-full sm:aspect-[3/4.2] lg:aspect-[3/4] [perspective:1000px] ${open.has(i) ? "flipped" : ""}`}>
                 <div className="flip-inner relative h-full w-full">
                   <div className="face absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl border border-white/25 bg-white/15">
                     <div className="grid h-32 w-full place-items-center pt-4">
@@ -77,10 +77,10 @@ export function Reasons() {
                     <span className="font-semibold">Gift #{i + 1}</span>
                     <span className="text-xs opacity-80">tap to open</span>
                   </div>
-                  <div className="face face-back absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl bg-love p-4 text-white shadow-glow">
-                    <Heart className="h-6 w-6 fill-current" />
-                    <h3 className="font-script text-xl leading-snug">{r.title}</h3>
-                    <p className="text-sm leading-relaxed">{r.text}</p>
+                  <div className="face face-back absolute inset-0 flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-3xl bg-love px-3 py-4 text-white shadow-glow sm:gap-2 sm:px-4">
+                    <Heart className="h-5 w-5 shrink-0 fill-current" />
+                    <h3 className="font-script text-base leading-snug sm:text-xl">{r.title}</h3>
+                    <p className="text-[11px] leading-snug sm:text-sm sm:leading-relaxed">{r.text}</p>
                   </div>
                 </div>
               </button>
