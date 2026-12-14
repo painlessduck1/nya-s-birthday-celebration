@@ -16,7 +16,6 @@ export const birthday = {
     { title: "Your kindness", text: "You make everyone around you feel seen, especially me." },
     { title: "Your eyes", text: "One look and my entire day resets to perfect." },
     { title: "Your strength", text: "You face everything with so much grace. You inspire me every day." },
-    { title: "Our future", text: "Every plan I make has you in it. That's my favourite part." },
   ],
   photos: [
     { src: "", caption: "Where it all began" },
