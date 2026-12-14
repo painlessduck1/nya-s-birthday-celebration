@@ -10,7 +10,7 @@
      box is 248 × 248 units centred on it (the plate overhangs the slot by 12 % on each side) ---- */
   var VB = '-124 0 248 248', UW = 200, UH = 248, TOP_Y = 90, TOP_RX = 100, TOP_RY = 15;
   var PLAIN_H = 56, WICK = 5.5, FLAME_W = 14, FLAME_H = 27, MFLAME_W = 9, MFLAME_H = 17;
-  var LIFT = 28, CATCH = 18;                     // the carried flame sits 28 px above the finger; wicks within 18 px catch
+  var LIFT = 28, STRIKE_LIFT = 34, CATCH = 18;                     // the carried flame sits 28 px above the finger; wicks within 18 px catch
   var STAND_RX = 48, FOOT_Y = 234;               // the stand's foot, where the matchbox stands beside it
   var WICK_FRESH = '#EFE3CF', WICK_BURNT = '#1D1416', HEAD = '#B8333F', HEAD_BURNT = '#2B1D1A';
   var FLAME_D = 'M10 .5C12.2 8.6 18.6 16.4 18.6 26.6 18.6 34.2 14.8 39.5 10 39.5S1.4 34.2 1.4 26.6C1.4 16.4 7.8 8.6 10 .5Z';
@@ -678,23 +678,48 @@
     }
   }
   function carryDown(e) {
-    if (carry.id !== null || done || gone || !C.isCurrent() || C.phase() !== 'match') return;
+    var unlit = C.phase() === 'unlit' && !struck;
+    if (carry.id !== null || done || gone || !C.isCurrent() || (!unlit && C.phase() !== 'match')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     carry.id = e.pointerId; carry.sx = e.clientX; carry.sy = e.clientY; carry.moved = false;
     carry.onCake = onCake(e.clientX, e.clientY);
     try { R.carry.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+    if (unlit) {
+      used();
+      carry.head = null; carry.rub = 0;
+      tilt(20, 120);
+      strikeTo(e.clientX, e.clientY);
+      return;
+    }
     flush();
     if (done) return;
     used();
     carryTo(e.clientX, e.clientY);
   }
+  /* unlit match: the head rides just above the finger; enough sideways travel over the box strikes it */
+  function strikeTo(x, y) {
+    var q = slotScale(), head = { x: x, y: y - STRIKE_LIFT }, from = carry.head || head;
+    carry.head = head;
+    matchSet((head.x - q.b.left) / q.s - G.held.x, (head.y - q.b.top) / q.s - G.held.y);
+    var box = R.mbArt.getBoundingClientRect(), pad = 14;
+    var steps = Math.max(1, Math.ceil(Math.max(Math.abs(head.x - from.x), Math.abs(head.y - from.y)) / 4));
+    for (var i = 1; i <= steps; i++) {
+      var px_ = from.x + (head.x - from.x) * i / steps, py_ = from.y + (head.y - from.y) * i / steps;
+      if (px_ >= box.left - pad && px_ <= box.right + pad && py_ >= box.top - pad && py_ <= box.bottom + pad) {
+        carry.rub += Math.abs(head.x - from.x) / steps;
+      }
+    }
+    if (carry.rub >= 0.4 * box.width) strike();   // the same finger then carries the flame to the wicks
+  }
   function carryMove(e) {
     if (e.pointerId !== carry.id) return;
     if (!carry.moved && Math.abs(e.clientX - carry.sx) + Math.abs(e.clientY - carry.sy) > 10) carry.moved = true;
-    carryTo(e.clientX, e.clientY);
+    if (!struck) strikeTo(e.clientX, e.clientY);
+    else carryTo(e.clientX, e.clientY);
   }
   function carryUp(e) {
     if (e.pointerId !== carry.id) return;
+    if (!struck) { endCarry(); matchGlide(G.lying.x - G.held.x, G.lying.y - G.held.y, reduced() ? 0 : 250); tilt(97, 200); return; }
     var tap = !carry.moved && e.type === 'pointerup' && carry.onCake;
     endCarry();
     if (done || gone || !C.isCurrent()) return;
@@ -768,20 +793,8 @@
     ctx.action('light-all', lightAll);
     ctx.action('blow', function () { /* a tap is not a hold: ui.hold already told her to hold longer */ });
 
-    /* the matchbox: a tap strikes; dragging slides the match along the box, 60 px across strikes */
-    BDAY.ui.drag(R.mb, {
-      onMove: function (dx) {
-        if (struck || !C.isCurrent()) return;
-        used();
-        matchSet(G.lying.x - G.held.x + U.clamp(dx, -0.62 * G.artW, 0.25 * G.artW), G.lying.y - G.held.y);
-      },
-      onEnd: function (dx, dy) {
-        if (struck || !C.isCurrent()) return;
-        if (Math.abs(dx) >= 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) strike();
-        else matchGlide(G.lying.x - G.held.x, G.lying.y - G.held.y, 200);
-      }
-    });
-    ctx.listen(R.mb, 'pointerdown', function () { if (!struck) used(); });
+    /* the match: pick it up from anywhere and move it freely; gliding its head across the box strikes it */
+    ctx.listen(R.mb, 'pointerdown', function (ev) { if (!struck) { ev.preventDefault(); carryDown(ev); } });
     /* keyboard only: the arrow keys slide the match (there is no tap and no click to strike it) */
     ctx.listen(document, 'keydown', function (e) {
       if (!C.isCurrent() || struck || C.phase() !== 'unlit') return;
@@ -848,6 +861,7 @@
       return;
     }
     settleMatch();
+    R.carry.hidden = false;
     BDAY.room.cue('warm');
     setOwn(nLit / Math.max(1, N), cueMs());
     setState();
