@@ -5,7 +5,7 @@ import { birthday } from "@/content/birthday";
 import { Reveal, seeded, useConfetti } from "./effects";
 import { loadYouTubeApi, toEmbedUrl, type YouTubePlayer } from "./video";
 import { asset } from "@/lib/asset";
-import { setVideoPlaying, startMusic, toggleMusic, useMusicOn } from "@/lib/music";
+import { setIntroPlaying, setVideoPlaying, startMusic, toggleMusic, useMusicOn } from "@/lib/music";
 
 /** Frosted-glass card that pops in on scroll, like the reference page's steps. */
 function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -493,33 +493,26 @@ export function CinematicOutro({ open, onClose }: { open: boolean; onClose: () =
   );
 }
 
-export function WishCake() {
-  const [lit, setLit] = useState(true);
-  const { rain, layer } = useConfetti();
-  const blow = () => { setLit(false); rain(120); };
+/** The last card (it took the place of "Make a wish"): one hand-written cue card, like the cards of the opening show. */
+export function LastCard() {
   return (
     <section className="relative px-4 py-12 sm:py-20">
-      {layer}
       <Panel>
-        <Heading kicker={birthday.wishKicker} title={birthday.wishTitle} />
-        <div className="cake mb-8 mt-14">
-          <div className={`flame ${lit ? "" : "out"}`} />
-          <div className="candle" />
-          <div className="cake-top" />
-          <div className="cake-base" />
+        <p className="mb-8 text-sm uppercase tracking-[.35em] opacity-80">{birthday.lastCardKicker}</p>
+        <div className="relative mx-auto max-w-md -rotate-1 rounded-md bg-[oklch(0.985_0.022_85)] px-8 py-12 text-[oklch(0.32_0.08_340)] shadow-2xl sm:px-12 sm:py-14">
+          <span aria-hidden className="absolute -top-3 left-1/2 h-6 w-28 -translate-x-1/2 rotate-2 bg-[oklch(0.9_0.07_85/70%)] shadow-sm" />
+          <div className="space-y-3 font-script text-2xl leading-snug sm:text-3xl">
+            {birthday.lastCard.map((line, i) => (
+              <p key={i} className={i === birthday.lastCard.length - 1 ? "pt-2 text-[oklch(0.6_0.22_5)]" : ""}>{line}</p>
+            ))}
+          </div>
         </div>
-        <p className="mx-auto mb-6 max-w-md" aria-live="polite">{lit ? birthday.wishPrompt : birthday.wishDone}</p>
-        {lit ? (
-          <button onClick={blow} className="btn-love px-8 py-4">Blow Candle 🕯️</button>
-        ) : (
-          <button onClick={() => setLit(true)} className="btn-love px-8 py-4">Light it again ✨</button>
-        )}
       </Panel>
     </section>
   );
 }
 
-export function Finale() {
+export function Finale({ onReplay }: { onReplay: () => void }) {
   const { rain, layer } = useConfetti();
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -544,20 +537,100 @@ export function Finale() {
           <p className="text-lg leading-8">{birthday.finale}</p>
         </div>
         <p className="mt-8 font-script text-3xl text-primary">Forever yours, {birthday.from}</p>
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="btn-love mt-8 px-8 py-4">Replay Magic ✨</button>
+        <button onClick={onReplay} className="btn-love mt-8 px-8 py-4">Replay Magic ✨</button>
       </Panel>
     </section>
   );
 }
 
-export function MusicToggle() {
+export function MusicToggle({ active = true }: { active?: boolean }) {
   const on = useMusicOn();
-  useEffect(() => { startMusic(); }, []);
+  // The song starts once the opening show (IntroShow) is over.
+  useEffect(() => { if (active) startMusic(); }, [active]);
 
   return (
     <button onClick={toggleMusic} aria-label={on ? "Turn music off" : "Turn music on"}
       className="fixed right-4 top-4 z-40 grid h-12 w-12 place-items-center rounded-full glass shadow-glow transition-transform hover:scale-105">
       {on ? <Pause className="h-5 w-5 text-primary" /> : <Music className="h-5 w-5 text-primary" />}
     </button>
+  );
+}
+
+/**
+ * The opening show (public/intro): pull the lights on, put the record on, turn on the projector, bring out the cake,
+ * strike a match, light the candle, hold to blow it out. It runs in its own frame on top of the page and tells us
+ * when the candle is out; then it fades away and the page below is revealed.
+ */
+export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClosed: () => void }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const revealRef = useRef(onReveal);
+  const closedRef = useRef(onClosed);
+  revealRef.current = onReveal;
+  closedRef.current = onClosed;
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    setIntroPlaying(true);
+    let ready = false;
+    let started = false;
+    const timers: number[] = [];
+
+    const leave = (wait: number) => {
+      if (started) return;
+      started = true;
+      // let the last smoke curl up in the dark, then fade the show away
+      timers.push(window.setTimeout(() => {
+        setLeaving(true);
+        setIntroPlaying(false);
+        revealRef.current();
+        timers.push(window.setTimeout(() => closedRef.current(), 1700));
+      }, wait));
+    };
+
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frameRef.current?.contentWindow) return;
+      const type = (e.data as { type?: string } | null)?.type;
+      if (type === "nya-intro-ready") { ready = true; setStuck(false); }
+      if (type === "nya-intro-done") leave(1400);
+    };
+    window.addEventListener("message", onMessage);
+    // If the show never starts (blocked, offline), offer a way into the page instead of a black screen.
+    timers.push(window.setTimeout(() => { if (!ready) setStuck(true); }, 12000));
+    const skip = () => leave(0);
+    window.addEventListener("nya-intro-skip", skip);
+
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("nya-intro-skip", skip);
+      timers.forEach((t) => window.clearTimeout(t));
+      document.body.style.overflow = prevOverflow;
+      setIntroPlaying(false);
+    };
+  }, []);
+
+  return (
+    <div
+      className={`fixed inset-0 z-[200] bg-black transition-opacity duration-[1600ms] ease-out ${leaving ? "pointer-events-none opacity-0" : "opacity-100"}`}
+    >
+      <iframe
+        ref={frameRef}
+        src={asset("intro/index.html")}
+        title="Birthday opening"
+        allow="autoplay"
+        className="absolute inset-0 h-full w-full border-0"
+        onLoad={() => frameRef.current?.contentWindow?.focus()}
+      />
+      {stuck && !leaving && (
+        <button
+          onClick={() => window.dispatchEvent(new Event("nya-intro-skip"))}
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full border border-white/40 bg-black/60 px-6 py-3 text-sm text-white backdrop-blur-md"
+        >
+          Open your surprise
+        </button>
+      )}
+    </div>
   );
 }
