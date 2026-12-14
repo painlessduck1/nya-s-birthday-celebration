@@ -5,7 +5,7 @@ import { birthday } from "@/content/birthday";
 import { Reveal, seeded, useConfetti } from "./effects";
 import { loadYouTubeApi, toEmbedUrl, type YouTubePlayer } from "./video";
 import { asset } from "@/lib/asset";
-import { setIntroPlaying, setVideoPlaying, startMusic, toggleMusic, useMusicOn } from "@/lib/music";
+import { setIntroPlaying, unlockMusic, setVideoPlaying, startMusic, toggleMusic, useMusicOn } from "@/lib/music";
 
 /** Frosted-glass card that pops in on scroll, like the reference page's steps. */
 function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -593,9 +593,22 @@ export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClos
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frameRef.current?.contentWindow) return;
       const type = (e.data as { type?: string } | null)?.type;
-      if (type === "nya-intro-ready") { ready = true; setStuck(false); }
+      if (type === "nya-intro-ready") { ready = true; setStuck(false); listenForTaps(); }
       if (type === "nya-intro-done") leave(1400);
     };
+    // Taps inside the show also unlock our song, so it can start on its own when the page appears.
+    const events = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+    let tapped: Document | null = null;
+    const listenForTaps = () => {
+      const doc = frameRef.current?.contentDocument;
+      if (!doc || doc === tapped) return;
+      tapped = doc;
+      events.forEach((t) => doc.addEventListener(t, unlockMusic, true));
+    };
+    const frame = frameRef.current;
+    frame?.addEventListener("load", listenForTaps);
+    listenForTaps();
+
     window.addEventListener("message", onMessage);
     // If the show never starts (blocked, offline), offer a way into the page instead of a black screen.
     timers.push(window.setTimeout(() => { if (!ready) setStuck(true); }, 12000));
@@ -604,6 +617,8 @@ export function IntroShow({ onReveal, onClosed }: { onReveal: () => void; onClos
 
     return () => {
       window.removeEventListener("message", onMessage);
+      frame?.removeEventListener("load", listenForTaps);
+      events.forEach((t) => tapped?.removeEventListener(t, unlockMusic, true));
       window.removeEventListener("nya-intro-skip", skip);
       timers.forEach((t) => window.clearTimeout(t));
       document.body.style.overflow = prevOverflow;
